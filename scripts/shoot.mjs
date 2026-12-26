@@ -47,8 +47,8 @@ try {
   } else if (mode === "walk") {
     const [url, out, from = 0, to = 1200, n = 45] = args, frames = [];
     const r = await shot({ url, w: 1280, h: 720, settle: 4500, each: { from: +from, to: +to, n: +n, fn: (b) => frames.push(b) } });
-    const small = await Promise.all(frames.map((b) => sharp(b).resize(800).png().toBuffer()));
-    await sharp(small, { join: { animated: true } }).gif({ delay: 90, loop: 0, effort: 4, colours: 200 }).toFile(out); console.log(out, frames.length, r.errors);
+    const small = await Promise.all(frames.map((b) => sharp(b).resize(+(process.env.WIDTH ?? 800)).png().toBuffer()));
+    await sharp(small, { join: { animated: true } }).gif({ delay: +(process.env.DELAY ?? 90), loop: 0, effort: 4, colours: 200 }).toFile(out); console.log(out, frames.length, r.errors);
   } else if (mode === "page") {
     const jobs = args.join(" ").split(" -- ").map((s) => s.split(" "));
     await pool(jobs, 3, async ([url, out, w = 1440, h = 900, scroll = 0]) => { const r = await shot({ url, w: +w, h: +h, mobile: +w < 700, scroll: +scroll, settle: +(process.env.SETTLE ?? 4200), js: process.env.JS ?? "document.documentElement.scrollWidth>innerWidth?'OVERFLOW '+document.documentElement.scrollWidth:'ok'" }); await sharp(r.png).png().toFile(out); console.log(url, scroll, r.value, r.errors.map((e) => e.slice(0, 160))); });

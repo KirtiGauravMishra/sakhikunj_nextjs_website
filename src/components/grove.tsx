@@ -30,7 +30,7 @@ export function Grove({ scenes, children }: { scenes: Scene[]; children: ReactNo
     <div ref={box} className="relative bg-tamal text-white">
       <div className="sticky top-0 h-svh overflow-hidden" aria-hidden>
         <Poster scene={scenes[0]} />
-        {go && <div className={`absolute inset-0 transition-opacity duration-1000 ${ready ? "" : "opacity-0"}`}><KunjStage scenes={scenes} scroll={scroll} onReady={() => setReady(true)} /></div>}
+        {go && <div className={`absolute inset-0 transition-opacity duration-300 ${ready ? "" : "opacity-0"}`}><KunjStage scenes={scenes} scroll={scroll} onReady={() => setReady(true)} /></div>}
         <div className="absolute inset-x-0 top-0 h-40 bg-[linear-gradient(180deg,rgb(8_26_27/.8),transparent)]" />
         <div className="absolute inset-0 bg-[linear-gradient(0deg,rgb(8_26_27/.92),rgb(8_26_27/.3)_46%,transparent_62%)] md:bg-[linear-gradient(90deg,rgb(8_26_27/.8),rgb(8_26_27/.35)_34%,transparent_56%)]" />
       </div>
