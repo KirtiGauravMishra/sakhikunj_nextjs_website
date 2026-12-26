@@ -4,6 +4,7 @@ import { line } from "@/brand/brand";
 import { Crumbs, Grid, Ld } from "@/components/bits";
 import { LeadForm } from "@/components/client";
 import { Grove } from "@/components/grove";
+import { Entries, entriesOf } from "@/components/places";
 import { sceneOf } from "@/data/scenes";
 import { href, LANGS, t, type Lang } from "@/i18n";
 import { getProducts, getSubBrand, getSubBrands } from "@/lib/api";
@@ -18,7 +19,7 @@ export default async function Kunj({ params }: Props) {
   const { lang, brand } = await params, all = await getSubBrands(lang), b = all.find((x) => x.slug === brand);
   if (!b) notFound();
   const d = t(lang), items = await getProducts(lang, { subBrand: b.slug }), l = line(b.slug), trail: [string, string][] = [[b.name, `/${b.slug}`]], kind = STUDIO[b.slug];
-  const inside = new Set(items.map((p) => p.subKunj?.slug));
+  const entries = await entriesOf(b, lang), rows = b.subKunjs.map((s) => ({ ...s, items: items.filter((p) => p.subKunj?.slug === s.slug), entries: entries.filter((x) => x.subKunj?.slug === s.slug) }));
   return (
     <>
       <Grove scenes={[sceneOf(b.slug)]}>
@@ -35,16 +36,22 @@ export default async function Kunj({ params }: Props) {
       <section className="wrap py-20 md:py-28">
         <h2 className="text-[clamp(2.2rem,4.6vw,3.8rem)]">{d.hero.inside}</h2>
         <ul className="mt-8 grid gap-x-10 md:grid-cols-2">
-          {b.subKunjs.map((s) => {
+          {rows.map((s) => {
             const body = <><span aria-hidden className="mt-3 size-3 shrink-0 rotate-45 rounded-[1px_60%]" style={{ background: l.main, boxShadow: `0 0 0 1px ${l.deep}` }} /><span><span className="block font-display text-2xl">{s.name}</span><span className="text-soft">{s.tagline}</span></span></>;
-            return <li key={s.slug} className="border-t border-ink/15">{inside.has(s.slug) ? <Link href={href(lang, `/${b.slug}/${s.slug}`)} className="flex gap-4 py-5 hover:text-gulal">{body}</Link> : <div className="flex gap-4 py-5">{body}</div>}</li>;
+            return <li key={s.slug} className="border-t border-ink/15">{s.items.length + s.entries.length ? <Link href={href(lang, `/${b.slug}/${s.slug}`)} className="flex gap-4 py-5 hover:text-gulal">{body}</Link> : <div className="flex gap-4 py-5">{body}</div>}</li>;
           })}
         </ul>
       </section>
-      <section className="wrap pb-24">
-        {items.length ? <><p className="mb-8 text-soft">{d.shop.count(items.length)}</p><Grid items={items} lang={lang} /></> : null}
-      </section>
-      {!items.length && <section className="bg-tamal text-white"><div className="wrap grid gap-8 py-20 md:grid-cols-2"><p className="max-w-md font-display text-3xl">{d.hero.soon}</p><LeadForm lang={lang} source="newsletter" interest={b.slug} label={d.lead.notify} /></div></section>}
+      <div className="wrap space-y-24 pb-24">
+        {rows.map((s) => s.items.length + s.entries.length > 0 && (
+          <section key={s.slug}>
+            <div className="mb-8 flex flex-wrap items-end justify-between gap-4"><div><h2 className="text-[clamp(2rem,3.6vw,3rem)]">{s.name}</h2><p className="mt-1 text-lg text-soft">{s.tagline}</p></div>{s.items.length > 4 && <Link href={href(lang, `/${b.slug}/${s.slug}`)} className="font-semibold text-gulal underline underline-offset-4">{d.shop.seeAll(s.items.length)}<span className="sr-only">: {s.name}</span></Link>}</div>
+            {s.entries.length > 0 && <Entries items={s.entries} lang={lang} />}
+            {s.items.length > 0 && <div className={s.entries.length ? "pt-12" : ""}><Grid items={s.items.slice(0, 4)} lang={lang} /></div>}
+          </section>
+        ))}
+      </div>
+      {!items.length && !entries.length && <section className="bg-tamal text-white"><div className="wrap grid gap-8 py-20 md:grid-cols-2"><p className="max-w-md font-display text-3xl">{d.hero.soon}</p><LeadForm lang={lang} source="newsletter" interest={b.slug} label={d.lead.notify} /></div></section>}
       <nav className="wrap py-20" aria-label={d.hero.more}>
         <h2 className="mb-6 text-3xl">{d.hero.more}</h2>
         <ul className="flex flex-wrap gap-x-8 gap-y-3 text-xl">{all.filter((x) => x.slug !== b.slug).map((x) => <li key={x.slug}><Link href={href(lang, `/${x.slug}`)} className="inline-block py-1.5 underline decoration-ink/30 underline-offset-8 hover:text-gulal">{x.name}</Link></li>)}</ul>

@@ -1,7 +1,7 @@
 /** Launch articles, shown until the CRM blog is connected. English and Hindi are written separately, not machine-paired. */
 export const POSTS = [
   {
-    id: "ashtasakhi", date: "2026-12-26T00:00:00Z", cover: "/kunj/hero/photo.webp", products: ["kamal-sarovar-pichwai", "gulal-zari-poshak"],
+    id: "ashtasakhi", date: "2026-12-26T00:00:00Z", cover: "/kunj/hero/photo.webp", products: ["ashtasakhi-itra-box", "yugal-zari-poshak"],
     category: { slug: "braj", en: "Stories of Braj", hi: "ब्रज की कथाएँ" },
     en: {
       slug: "ashtasakhi-eight-sakhis-of-radha", title: "The Ashtasakhi: eight friends, eight groves", seoTitle: "Ashtasakhi: names, seva and kunj of Radha's eight sakhis",
@@ -33,7 +33,7 @@ export const POSTS = [
     },
   },
   {
-    id: "poshak-size", date: "2026-12-25T00:00:00Z", cover: "/renders/gulal-zari-poshak.webp", products: ["gulal-zari-poshak", "hariyali-teej-poshak", "sharad-shwet-poshak"],
+    id: "poshak-size", date: "2026-12-25T00:00:00Z", cover: "/renders/gulal-zari-poshak.webp", products: ["nitya-cotton-poshak", "hariyali-teej-poshak", "sharad-purnima-poshak"],
     category: { slug: "seva", en: "Seva at home", hi: "घर की सेवा" },
     en: {
       slug: "laddu-gopal-dress-size-guide", title: "Laddu Gopal poshak sizes, measured properly", seoTitle: "Laddu Gopal dress size chart: size 0 to 6 guide",
@@ -55,7 +55,7 @@ export const POSTS = [
     },
   },
   {
-    id: "tulsi-mala", date: "2026-12-24T00:00:00Z", cover: "/renders/tulsi-kanthi-mala.webp", products: ["tulsi-kanthi-mala", "chandan-japa-mala"],
+    id: "tulsi-mala", date: "2026-12-24T00:00:00Z", cover: "/renders/tulsi-kanthi-mala.webp", products: ["build-your-mala"],
     category: { slug: "guides", en: "Buying guides", hi: "खरीद गाइड" },
     en: {
       slug: "how-to-choose-a-tulsi-mala", title: "How to choose a tulsi mala", seoTitle: "How to choose and check a tulsi mala: beads, count, care",

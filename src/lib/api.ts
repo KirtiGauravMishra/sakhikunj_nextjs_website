@@ -1,8 +1,8 @@
 import "server-only";
-import { PRODUCTS, SUB_BRANDS } from "@/data/catalog";
+import { CONTENT } from "@/data/catalog";
 import { POSTS } from "@/data/posts";
 import type { Lang } from "@/i18n";
-import type { CartItem, Post, PostCard, Product, Quote, SubBrand } from "./types";
+import type { CartItem, Chapter, Granth, Post, PostCard, Product, Quote, Seva, SubBrand, Yatra } from "./types";
 
 const API = process.env.API_URL;
 export const usingSamples = !API;
@@ -15,15 +15,33 @@ async function get<T>(path: string, lang: Lang, tags: string[]): Promise<T | nul
   return res.json();
 }
 
+/** Reads every page of a list, or stops at `max`. */
+async function pages<T>(path: string, g: Lang, tags: string[], max = Infinity): Promise<T[]> {
+  const first = await get<{ items: T[]; pages: number }>(path, g, tags);
+  if (!first) return [];
+  const rest = first.items.length < max && first.pages > 1 ? await Promise.all(Array.from({ length: first.pages - 1 }, (_, i) => get<{ items: T[] }>(`${path}&page=${i + 2}`, g, tags))) : [];
+  return [...first.items, ...rest.flatMap((r) => r?.items ?? [])];
+}
+
 /* ---- samples ---- */
-const brandOf = (b: (typeof SUB_BRANDS)[number], g: Lang): SubBrand => ({ slug: b.slug, name: b.name[g], tagline: b.tagline[g], story: b.story[g], kind: b.kind, subKunjs: b.subKunjs.map((s) => ({ slug: s.slug, name: s.name[g], tagline: s.tagline[g] })), seo: { title: `${b.name[g]}: ${b.tagline[g]}`, description: b.story[g] } });
-const productOf = (p: (typeof PRODUCTS)[number], g: Lang): Product => ({
-  id: p.slug, slug: p.slug, name: p.name[g], tagline: p.tagline[g], description: p.description[g], highlights: p.highlights.map((h) => h[g]),
-  subBrand: { slug: p.sub, name: SUB_BRANDS.find((b) => b.slug === p.sub)!.name[g] }, subKunj: { slug: p.inner, name: SUB_BRANDS.find((b) => b.slug === p.sub)!.subKunjs.find((s) => s.slug === p.inner)!.name[g] }, category: p.cat, images: [], configurator: p.configurator ?? null,
-  variants: p.variants.map(([sku, name, price, mrp]) => ({ sku, name: name[g], price, mrp, inStock: true, stockLeft: null })),
-  price: p.variants[0][2], mrp: p.variants[0][3], inStock: true, featured: !!p.featured, tags: [], updatedAt: "2026-12-26T00:00:00Z",
-  seo: { title: `${p.name[g]}: ${p.tagline[g]}`, description: p.description[g] },
-});
+const DATE = "2026-12-26T00:00:00Z";
+/** Picks one language out of every { en, hi } pair in the starter content. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function say(x: any, g: Lang): any {
+  if (Array.isArray(x)) return x.map((y) => say(y, g));
+  if (x && typeof x === "object") return "en" in x && "hi" in x ? x[g] || x.en : Object.fromEntries(Object.entries(x).map(([k, v]) => [k, say(v, g)]));
+  return x;
+}
+type Raw = { slug: string; subBrand: string; subKunj: string };
+function placed(x: Raw, g: Lang) {
+  const k = CONTENT.kunjs.find((b) => b.slug === x.subBrand)!, s = k.subKunjs.find((y) => y.slug === x.subKunj);
+  const o = say(x, g);
+  return { ...o, id: x.slug, subBrand: { slug: k.slug, name: k.name[g] }, subKunj: s ? { slug: s.slug, name: s.name[g] } : null, updatedAt: DATE };
+}
+const productOf = (p: (typeof CONTENT.products)[number], g: Lang): Product => {
+  const o = placed(p, g), variants = o.variants.map((v: { stock: number }) => ({ ...v, inStock: v.stock > 0, stockLeft: null })), low = [...variants].sort((x, y) => x.price - y.price)[0];
+  return { ...o, variants, price: low.price, mrp: low.mrp, inStock: variants.some((v: { inStock: boolean }) => v.inStock), seo: undefined };
+};
 const cardOf = (p: (typeof POSTS)[number], g: Lang): PostCard => {
   const c = p[g];
   return { id: p.id, lang: g, slug: c.slug, title: c.title, excerpt: c.excerpt, cover: { url: p.cover, alt: c.title }, category: { slug: p.category.slug, name: p.category[g] }, tags: [], author: "Sakhi Kunj", readingMinutes: Math.max(2, Math.round(c.html.replace(/<[^>]+>/g, " ").split(/\s+/).length / 190)), publishedAt: p.date, updatedAt: p.date };
@@ -31,7 +49,7 @@ const cardOf = (p: (typeof POSTS)[number], g: Lang): PostCard => {
 
 /* ---- reads ---- */
 export async function getSubBrands(g: Lang): Promise<SubBrand[]> {
-  return API ? ((await get<SubBrand[]>("/sub-brands", g, ["sub-brands"])) ?? []) : SUB_BRANDS.map((b) => brandOf(b, g));
+  return API ? ((await get<SubBrand[]>("/sub-brands", g, ["sub-brands"])) ?? []) : CONTENT.kunjs.map((b) => say(b, g) as SubBrand);
 }
 export async function getSubBrand(slug: string, g: Lang) { return (await getSubBrands(g)).find((b) => b.slug === slug) ?? null; }
 
@@ -41,19 +59,36 @@ export async function getProducts(g: Lang, f: { subBrand?: string; subKunj?: str
     if (f.subBrand) q.set("subBrand", f.subBrand);
     if (f.subKunj) q.set("subKunj", f.subKunj);
     if (f.featured) q.set("featured", "true");
-    return (await get<{ items: Product[] }>(`/products?${q}`, g, ["products"]))?.items ?? [];
+    return pages<Product>(`/products?${q}`, g, ["products"], f.limit);
   }
-  return PRODUCTS.filter((p) => (!f.subBrand || p.sub === f.subBrand) && (!f.subKunj || p.inner === f.subKunj) && (!f.featured || p.featured)).slice(0, f.limit).map((p) => productOf(p, g));
+  return CONTENT.products.filter((p) => (!f.subBrand || p.subBrand === f.subBrand) && (!f.subKunj || p.subKunj === f.subKunj) && (!f.featured || p.featured)).slice(0, f.limit).map((p) => productOf(p, g));
 }
 export async function getProduct(slug: string, g: Lang): Promise<Product | null> {
   if (API) return get<Product>(`/products/${encodeURIComponent(slug)}`, g, ["products", `product:${slug}`]);
-  const p = PRODUCTS.find((x) => x.slug === slug);
+  const p = CONTENT.products.find((x) => x.slug === slug);
   return p ? productOf(p, g) : null;
 }
 export async function getRelated(p: Product, g: Lang): Promise<Product[]> {
   if (API) return (await get<Product[]>(`/products/${encodeURIComponent(p.slug)}/related`, g, ["products"])) ?? [];
   const all = await getProducts(g);
   return [...all.filter((x) => x.subBrand.slug === p.subBrand.slug), ...all.filter((x) => x.featured)].filter((x, i, a) => x.slug !== p.slug && a.findIndex((y) => y.slug === x.slug) === i).slice(0, 4);
+}
+async function list<T>(what: "yatras" | "sevas" | "granths", g: Lang): Promise<T[]> {
+  return API ? pages<T>(`/${what}?limit=100`, g, [what]) : CONTENT[what].map((x) => placed(x, g) as T);
+}
+async function one<T extends { slug: string }>(what: "yatras" | "sevas" | "granths", slug: string, g: Lang): Promise<T | null> {
+  return API ? get<T>(`/${what}/${encodeURIComponent(slug)}`, g, [what, `${what.slice(0, -1)}:${slug}`]) : ((await list<T>(what, g)).find((x) => x.slug === slug) ?? null);
+}
+export const getYatras = (g: Lang) => list<Yatra>("yatras", g);
+export const getSevas = (g: Lang) => list<Seva>("sevas", g);
+export const getGranths = (g: Lang) => list<Granth>("granths", g);
+export const getYatra = (slug: string, g: Lang) => one<Yatra>("yatras", slug, g);
+export const getSeva = (slug: string, g: Lang) => one<Seva>("sevas", slug, g);
+export const getGranth = (slug: string, g: Lang) => one<Granth>("granths", slug, g);
+export async function getChapter(slug: string, n: number, g: Lang): Promise<Chapter | null> {
+  if (API) return get<Chapter>(`/granths/${encodeURIComponent(slug)}/chapters/${n}`, g, ["granths", `granth:${slug}`]);
+  const b = CONTENT.granths.find((x) => x.slug === slug), i = b?.chapters.findIndex((c) => c.number === n) ?? -1;
+  return b && i >= 0 ? { ...say(b.chapters[i], g), granth: { slug, name: b.name[g] }, previous: b.chapters[i - 1]?.number ?? null, next: b.chapters[i + 1]?.number ?? null } : null;
 }
 export async function getPosts(g: Lang, limit = 50): Promise<PostCard[]> {
   if (API) return (await get<{ items: PostCard[] }>(`/blog/posts?limit=${limit}`, g, ["blog"]))?.items ?? [];

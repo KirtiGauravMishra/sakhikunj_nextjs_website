@@ -1,12 +1,10 @@
 "use client";
 import Link from "next/link";
-import dynamic from "next/dynamic";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { href, t, type Lang } from "@/i18n";
 import { useReady, useStore } from "@/lib/store";
-import type { SceneSpec } from "@/three/models";
 
 export function Tilt({ children, className = "" }: { children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -61,20 +59,6 @@ export function Header({ lang, brands }: { lang: Lang; brands: { slug: string; n
         </ul></nav>
       )}
     </header>
-  );
-}
-
-const ProductStage = dynamic(() => import("@/three/stage").then((m) => m.ProductStage), { ssr: false });
-/** The still picture is in the HTML; the live 3D model fades in over it once it has loaded. */
-export function LiveProduct({ spec, image, alt, hint }: { spec: SceneSpec; image: string; alt: string; hint: string }) {
-  const [go, setGo] = useState(false), [ready, setReady] = useState(false);
-  useEffect(() => { const id = setTimeout(() => setGo(true), 400); return () => clearTimeout(id); }, []);
-  return (
-    <div className="relative size-full">
-      <Image src={image} alt={alt} fill priority sizes="(max-width: 900px) 100vw, 55vw" className={`object-contain p-[9%] transition-opacity duration-500 ${ready ? "opacity-0" : ""}`} />
-      {go && <div className={`absolute inset-0 cursor-grab transition-opacity duration-700 active:cursor-grabbing ${ready ? "" : "opacity-0"}`}><ProductStage subject={{ type: "product", spec }} onReady={() => setReady(true)} /></div>}
-      <p className="pointer-events-none absolute inset-x-0 bottom-4 text-center text-[.95rem] text-white/85">{hint}</p>
-    </div>
   );
 }
 

@@ -1,40 +1,67 @@
 import { notFound, permanentRedirect } from "next/navigation";
 import { line } from "@/brand/brand";
-import { Crumbs, Grid, Ld } from "@/components/bits";
+import { Crumbs, Grid, Ld, Photo } from "@/components/bits";
 import { Buy } from "@/components/buy";
-import { LiveProduct, SaveButton } from "@/components/client";
+import { SaveButton } from "@/components/client";
+import { GranthPage, SevaPage, SubKunjPage, YatraPage, entriesOf, pathOf } from "@/components/places";
 import { sceneOf } from "@/data/scenes";
 import { href, LANGS, t, type Lang } from "@/i18n";
-import { SubKunjPage } from "@/components/subkunj";
-import { getProduct, getProducts, getRelated, getSubBrand } from "@/lib/api";
-import { imageFor, sceneFor } from "@/lib/scene";
+import { getGranth, getProduct, getProducts, getRelated, getSeva, getSubBrand, getSubBrands, getYatra } from "@/lib/api";
 import { crumbsLd, productLd, productPath, seo } from "@/lib/seo";
+import type { Product } from "@/lib/types";
 export const revalidate = 3600;
 type Props = { params: Promise<{ lang: Lang; brand: string; product: string }> };
-export async function generateStaticParams() { const ps = await getProducts("en"), inner = [...new Set(ps.flatMap((p) => (p.subKunj ? [`${p.subBrand.slug}/${p.subKunj.slug}`] : [])))].map((x) => x.split("/")); return LANGS.flatMap((lang) => [...ps.map((p) => ({ lang, brand: p.subBrand.slug, product: p.slug })), ...inner.map(([brand, product]) => ({ lang, brand, product }))]); }
-/** A sub-kunj shares this address level with products, and is only open once it holds something. */
-async function innerKunj(brand: string, slug: string, lang: Lang) {
-  const kunj = await getSubBrand(brand, lang), inner = kunj?.subKunjs.find((s) => s.slug === slug);
-  if (!kunj || !inner) return null;
-  const items = await getProducts(lang, { subBrand: brand, subKunj: slug });
-  return items.length ? { kunj, inner, items } : null;
-}
-export async function generateMetadata({ params }: Props) {
-  const { lang, brand, product } = await params, k = await innerKunj(brand, product, lang);
-  if (k) return seo({ lang, path: `/${brand}/${product}`, title: `${k.inner.name}: ${k.inner.tagline}`, description: `${k.inner.tagline}. ${k.kunj.story}`, image: `${sceneOf(product, brand).dir}/og.jpg` });
-  const p = await getProduct(decodeURIComponent(product), lang); return p ? seo({ lang, path: productPath(p), title: p.seo?.title || `${p.name}: ${p.tagline}`, description: p.seo?.description || p.description, image: p.images[0]?.url ?? `${sceneOf(p.subBrand.slug).dir}/og.jpg` }) : {}; }
 
-export default async function ProductPage({ params }: Props) {
-  const { lang, brand, product } = await params, k = await innerKunj(brand, product, lang);
-  if (k) return <SubKunjPage lang={lang} {...k} />;
-  const p = await getProduct(decodeURIComponent(product), lang);
-  if (!p) notFound();
-  if (p.subBrand.slug !== brand) permanentRedirect(href(lang, productPath(p)));
-  const d = t(lang), related = await getRelated(p, lang), l = line(p.subBrand.slug), trail: [string, string][] = [[p.subBrand.name, `/${p.subBrand.slug}`], [p.name, productPath(p)]];
+/** Everything inside a kunj shares one address level: its sub-kunjs, its yatras, sevas or granths, and its products. */
+async function find(brand: string, slug: string, lang: Lang) {
+  const kunj = await getSubBrand(brand, lang);
+  if (!kunj) return null;
+  const inner = kunj.subKunjs.find((s) => s.slug === slug);
+  if (inner) {
+    const [items, entries] = await Promise.all([getProducts(lang, { subBrand: brand, subKunj: slug }), entriesOf(kunj, lang)]);
+    return items.length || entries.some((x) => x.subKunj?.slug === slug) ? { is: "sub" as const, kunj, inner } : null;
+  }
+  if (kunj.kind === "yatra") { const x = await getYatra(slug, lang); if (x) return { is: "yatra" as const, x }; }
+  if (kunj.kind === "seva") { const x = await getSeva(slug, lang); if (x) return { is: "seva" as const, x }; }
+  if (kunj.kind === "granth") { const x = await getGranth(slug, lang); if (x) return { is: "granth" as const, x }; }
+  const x = await getProduct(slug, lang);
+  return x && { is: "product" as const, x };
+}
+
+export async function generateStaticParams() {
+  const [brands, products] = await Promise.all([getSubBrands("en"), getProducts("en")]), entries = (await Promise.all(brands.map((b) => entriesOf(b, "en")))).flat();
+  const all = [...entries, ...products], subs = [...new Set(all.flatMap((x) => (x.subKunj ? [`${x.subBrand.slug}/${x.subKunj.slug}`] : [])))].map((s) => s.split("/"));
+  // Pages nobody has asked for yet are built on their first visit.
+  return LANGS.flatMap((lang) => [...subs, ...[...entries, ...products.filter((p) => p.featured)].map((x) => [x.subBrand.slug, x.slug])].map(([brand, product]) => ({ lang, brand, product })));
+}
+
+export async function generateMetadata({ params }: Props) {
+  const { lang, brand, product } = await params, f = await find(brand, decodeURIComponent(product), lang);
+  if (!f) return {};
+  if (f.is === "sub") return seo({ lang, path: `/${brand}/${product}`, title: `${f.inner.name}: ${f.inner.tagline}`, description: `${f.inner.tagline}. ${f.kunj.story}`, image: `${sceneOf(product, brand).dir}/og.jpg` });
+  const x = f.x;
+  return seo({ lang, path: pathOf(x), title: x.seo?.title || `${x.name}: ${x.tagline.replace(/[.।]$/, "")}`, description: x.seo?.description || x.description, image: x.images[0]?.url ?? `${sceneOf(x.subKunj?.slug ?? "", x.subBrand.slug).dir}/og.jpg` });
+}
+
+export default async function Inside({ params }: Props) {
+  const { lang, brand, product } = await params, f = await find(brand, decodeURIComponent(product), lang);
+  if (!f) notFound();
+  if (f.is === "sub") return <SubKunjPage lang={lang} kunj={f.kunj} inner={f.inner} />;
+  if (f.x.subBrand.slug !== brand) permanentRedirect(href(lang, pathOf(f.x)));
+  if (f.is === "yatra") return <YatraPage x={f.x} lang={lang} />;
+  if (f.is === "seva") return <SevaPage x={f.x} lang={lang} />;
+  if (f.is === "granth") return <GranthPage x={f.x} lang={lang} />;
+  return <ProductPage p={f.x} lang={lang} />;
+}
+
+async function ProductPage({ p, lang }: { p: Product; lang: Lang }) {
+  const d = t(lang), related = await getRelated(p, lang), l = line(p.subBrand.slug), sub = p.subKunj, trail: [string, string][] = [[p.subBrand.name, `/${p.subBrand.slug}`], ...(sub ? [[sub.name, `/${p.subBrand.slug}/${sub.slug}`] as [string, string]] : []), [p.name, productPath(p)]];
   return (
     <>
       <div className="grid pt-[4.5rem] lg:min-h-svh lg:grid-cols-[1.25fr_1fr]">
-        <div className="relative h-[60svh] lg:sticky lg:top-[4.5rem] lg:h-[calc(100svh-4.5rem)]" style={{ background: `radial-gradient(70% 58% at 50% 56%, color-mix(in srgb, ${l.main} 60%, ${l.deep}), ${l.deep})` }}><LiveProduct spec={sceneFor(p)} image={imageFor(p)} alt={p.images[0]?.alt || p.name} hint={d.product.drag} /></div>
+        <div className="flex snap-x overflow-x-auto lg:sticky lg:top-[4.5rem] lg:h-[calc(100svh-4.5rem)]" style={{ background: `radial-gradient(70% 58% at 50% 56%, color-mix(in srgb, ${l.main} 60%, ${l.deep}), ${l.deep})` }}>
+          {(p.images.length ? p.images : [null]).map((im, i) => <div key={i} className="relative h-[60svh] w-full shrink-0 snap-center lg:h-full"><Photo url={im?.url} alt={im?.alt || p.name} sizes="(max-width: 1024px) 100vw, 56vw" priority={!i} /></div>)}
+        </div>
         <div className="px-5 py-10 sm:px-10 lg:px-14 lg:py-14">
           <Crumbs lang={lang} items={trail} />
           <div className="mt-5 flex items-start justify-between gap-3"><h1 className="text-[clamp(2.3rem,4.2vw,3.7rem)]">{p.name}</h1><SaveButton slug={p.slug} lang={lang} /></div>

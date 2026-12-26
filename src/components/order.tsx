@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { href, inr, t, type Lang } from "@/i18n";
 import { useReady, useStore } from "@/lib/store";
 import type { Order, Product, Quote } from "@/lib/types";
-import { Grid } from "./bits";
+import { Grid, Photo } from "./bits";
 
 function useQuote(lang: Lang) {
   const items = useStore((s) => s.items), ready = useReady(), [code, setCode] = useState(""), [q, setQ] = useState<Quote | null>(null), [bad, setBad] = useState(false), [n, again] = useState(0);
@@ -37,7 +37,7 @@ export function Bag({ lang }: { lang: Lang }) {
           const l = q?.lines.find((x) => x.sku === it.sku); if (!l) return <li key={i} className="h-36 animate-pulse" />;
           return (
             <li key={i} className="flex gap-5 py-6">
-              <div className="relative h-32 w-26 shrink-0 overflow-hidden rounded-t-full rounded-b-sm bg-tamal"><Image src={l.imageUrl ?? `/renders/${l.productSlug}.webp`} alt="" fill sizes="104px" className="object-contain p-2 pt-5" /></div>
+              <div className="relative h-32 w-26 shrink-0 overflow-hidden rounded-t-full rounded-b-sm bg-tamal"><Photo url={l.imageUrl} alt="" sizes="104px" /></div>
               <div className="flex flex-1 flex-col"><h2 className="font-body! text-xl leading-snug! font-semibold">{l.name}</h2><p className="text-soft">{l.variantName}{it.customization ? `, ${d.custom}` : ""}</p>
                 <div className="mt-auto flex flex-wrap items-center gap-x-5"><div className="flex items-center rounded-full border border-ink/25"><button className="size-11 text-xl" aria-label={d.less} onClick={() => qty(i, it.quantity - 1)}>−</button><span className="w-6 text-center tabular-nums">{it.quantity}</span><button className="size-11 text-xl" aria-label={d.more} onClick={() => qty(i, it.quantity + 1)}>+</button></div><button className="py-2 text-soft underline underline-offset-4" onClick={() => qty(i, 0)}>{d.remove}</button></div></div>
               <p className="text-lg font-semibold tabular-nums">{inr(l.unitPrice * it.quantity)}</p>

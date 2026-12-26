@@ -16,7 +16,9 @@ export async function generateMetadata({ params }: Props) { const { lang } = awa
 
 export default async function Home({ params }: Props) {
   const { lang } = await params, d = t(lang);
-  const [brands, picks, posts, mala] = await Promise.all([getSubBrands(lang), getProducts(lang, { featured: true, limit: 8 }), getPosts(lang, 3), getProduct("tulsi-kanthi-mala", lang)]);
+  const [brands, featured, posts, mala] = await Promise.all([getSubBrands(lang), getProducts(lang, { featured: true }), getPosts(lang, 3), getProduct("build-your-mala", lang)]);
+  // One featured piece from each kunj in turn, so no single kunj fills the row.
+  const rows = brands.map((b) => featured.filter((p) => p.subBrand.slug === b.slug)), picks = [0, 1, 2].flatMap((i) => rows.flatMap((r) => r[i] ?? [])).slice(0, 8);
   return (
     <>
       <Grove scenes={["pravesh", ...brands.map((b) => b.slug)].map((s) => sceneOf(s))}>

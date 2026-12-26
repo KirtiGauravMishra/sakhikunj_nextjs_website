@@ -5,7 +5,7 @@ import { LANGS, t, type Lang } from "@/i18n";
 import { getProducts } from "@/lib/api";
 import { seo } from "@/lib/seo";
 export const revalidate = 3600;
-const KINDS: Record<Kind, { key: "mala" | "poshak" | "gift"; prefer: string }> = { mala: { key: "mala", prefer: "tulsi-kanthi-mala" }, poshak: { key: "poshak", prefer: "gulal-zari-poshak" }, "gift-set": { key: "gift", prefer: "ashtagandh-gift-set" } };
+const KINDS: Record<Kind, { key: "mala" | "poshak" | "gift"; prefer: string }> = { mala: { key: "mala", prefer: "build-your-mala" }, poshak: { key: "poshak", prefer: "nitya-cotton-poshak" }, "gift-set": { key: "gift", prefer: "ashtasakhi-itra-box" } };
 type Props = { params: Promise<{ lang: Lang; kind: string }> };
 export const generateStaticParams = () => LANGS.flatMap((lang) => Object.keys(KINDS).map((kind) => ({ lang, kind })));
 export async function generateMetadata({ params }: Props) { const { lang, kind } = await params, k = KINDS[kind as Kind], s = t(lang).studio; return k ? seo({ lang, path: `/studio/${kind}`, title: s[k.key], description: s.desc }) : {}; }
