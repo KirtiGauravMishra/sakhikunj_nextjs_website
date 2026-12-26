@@ -1,7 +1,7 @@
 import Image from "next/image";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { Crumbs, Grid, Ld, StoryCard } from "@/components/bits";
-import { LANGS, t, type Lang } from "@/i18n";
+import { href, LANGS, t, type Lang } from "@/i18n";
 import { getPost, getPosts } from "@/lib/api";
 import { articleLd, crumbsLd, seo } from "@/lib/seo";
 export const revalidate = 3600;
@@ -16,6 +16,8 @@ export async function generateMetadata({ params }: Props) {
 export default async function Story({ params }: Props) {
   const { lang, slug } = await params, p = await getPost(decodeURIComponent(slug), lang);
   if (!p) notFound();
+  // An address that was changed in the CRM keeps its ranking.
+  if (p.slug !== decodeURIComponent(slug)) permanentRedirect(href(lang, `/blog/${encodeURIComponent(p.slug)}`));
   const d = t(lang), trail: [string, string][] = [[d.nav.blog, "/blog"], [p.title, `/blog/${p.slug}`]], date = new Intl.DateTimeFormat(lang === "hi" ? "hi-IN" : "en-IN", { dateStyle: "long", timeZone: "Asia/Kolkata" }).format(new Date(p.publishedAt));
   return (
     <>

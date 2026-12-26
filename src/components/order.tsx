@@ -1,10 +1,10 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { href, inr, t, type Lang } from "@/i18n";
 import { useReady, useStore } from "@/lib/store";
-import type { Order, Product, Quote } from "@/lib/types";
+import type { Order, Product, Quote, Request } from "@/lib/types";
 import { Grid, Photo } from "./bits";
 
 function useQuote(lang: Lang) {
@@ -56,13 +56,15 @@ export function Bag({ lang }: { lang: Lang }) {
 
 export function Checkout({ lang }: { lang: Lang }) {
   const d = t(lang).checkout, { items, ready, q, bad, retry } = useQuote(lang), clear = useStore((s) => s.clear), [st, set] = useState<"" | "busy" | "bad">(""), [order, setOrder] = useState<Order | null>(null);
+  // One id per checkout: pressing twice, or retrying after a lost connection, never makes a second order.
+  const [requestId] = useState(() => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : undefined));
   if (order) return <Shell title={d.done}><p className="text-xl">{d.number}: <strong>{order.number}</strong></p><p className="mt-2 mb-8 text-lg">{d.keep}</p><Link className="btn btn-main" href={href(lang, "/track")}>{t(lang).nav.track}</Link></Shell>;
   if (!ready) return <Shell title={d.title}>{null}</Shell>;
   if (!items.length) return <Shell title={d.title}><Empty lang={lang} /></Shell>;
   async function place(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); set("busy");
     const f = Object.fromEntries([...new FormData(e.currentTarget)].map(([k, v]) => [k, String(v).trim() || undefined]));
-    const body = { items, contact: { name: f.name, phone: f.phone, email: f.email }, address: { line1: f.line1, line2: f.line2, city: f.city, state: f.state, pincode: f.pincode }, notes: f.notes };
+    const body = { requestId, items, contact: { name: f.name, phone: f.phone, email: f.email }, address: { line1: f.line1, line2: f.line2, city: f.city, state: f.state, pincode: f.pincode }, notes: f.notes };
     const r = await fetch(`/api/sk/orders?lang=${lang}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
     if (!r?.ok) return set("bad");
     setOrder(await r.json()); clear(); scrollTo(0, 0);
@@ -89,21 +91,24 @@ export function Checkout({ lang }: { lang: Lang }) {
 }
 
 export function Track({ lang }: { lang: Lang }) {
-  const d = t(lang).track, [o, setO] = useState<Order | null>(null), [msg, setMsg] = useState("");
+  const d = t(lang).track, [o, setO] = useState<Order | null>(null), [rq, setRq] = useState<Request | null>(null), [msg, setMsg] = useState("");
   async function find(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault(); setMsg(""); setO(null);
-    const r = await fetch(`/api/sk/orders/track?lang=${lang}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(Object.fromEntries(new FormData(e.currentTarget))) }).catch(() => null);
-    if (r?.ok) setO(await r.json()); else setMsg(r && r.headers.get("content-type")?.includes("json") ? d.none : d.soon);
+    e.preventDefault(); setMsg(""); setO(null); setRq(null);
+    const f = new FormData(e.currentTarget), number = String(f.get("number")).trim().toUpperCase(), ask = /^(YT|SV)-/.test(number);
+    const r = await fetch(`/api/sk/${ask ? "requests" : "orders"}/track?lang=${lang}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ number, phone: String(f.get("phone")).trim() }) }).catch(() => null);
+    if (r?.ok) { if (ask) setRq(await r.json()); else setO(await r.json()); } else setMsg(r && r.headers.get("content-type")?.includes("json") ? d.none : d.soon);
   }
   return (
     <Shell title={d.title}>
-      <form onSubmit={find} className="grid max-w-2xl gap-4 sm:grid-cols-2"><label><span className="mb-1 block">{d.number}</span><input className="field" name="number" required placeholder="SK-26-" /></label><label><span className="mb-1 block">{t(lang).checkout.phone}</span><input className="field" name="phone" type="tel" required /></label><button className="btn btn-main justify-self-start">{d.go}</button></form>
-      <div role="status" className="mt-8">{msg && <p className="text-lg">{msg}</p>}{o && <div className="max-w-2xl"><p className="text-2xl font-semibold">{o.number}</p><ol className="my-5 border-l-2 border-gulal pl-5">{o.timeline.map((s, i) => <li key={i} className="py-2"><strong className="capitalize">{s.status}</strong>, {new Date(s.at).toLocaleString(lang === "hi" ? "hi-IN" : "en-IN", { dateStyle: "medium", timeStyle: "short" })}{s.note && <p className="text-soft">{s.note}</p>}</li>)}</ol><Totals q={o} lang={lang} /></div>}</div>
+      <form onSubmit={find} className="grid max-w-2xl gap-4 sm:grid-cols-2"><label><span className="mb-1 block">{d.number}</span><input className="field" name="number" required placeholder="SK-26-… / YT-26-… / SV-26-…" /></label><label><span className="mb-1 block">{t(lang).checkout.phone}</span><input className="field" name="phone" type="tel" required /></label><button className="btn btn-main justify-self-start">{d.go}</button></form>
+      <div role="status" className="mt-8">{msg && <p className="text-lg">{msg}</p>}{o && <div className="max-w-2xl"><p className="text-2xl font-semibold">{o.number}</p><ol className="my-5 border-l-2 border-gulal pl-5">{o.timeline.map((s, i) => <li key={i} className="py-2"><strong>{d.status[s.status as keyof typeof d.status] ?? s.status}</strong>, {new Date(s.at).toLocaleString(lang === "hi" ? "hi-IN" : "en-IN", { dateStyle: "medium", timeStyle: "short" })}{s.note && <p className="text-soft">{s.note}</p>}</li>)}</ol><Totals q={o} lang={lang} /></div>}{rq && <div className="max-w-2xl"><p className="text-2xl font-semibold">{rq.item.name}</p><p className="mt-1 text-lg">{rq.number}, {d.status[rq.status as keyof typeof d.status] ?? rq.status}{rq.amount ? `, ${inr(rq.amount)}` : ""}</p><ol className="mt-6 space-y-6">{rq.updates.map((u, i) => <li key={i}><p className="text-soft">{new Date(u.at).toLocaleDateString(lang === "hi" ? "hi-IN" : "en-IN", { dateStyle: "medium" })}</p>{u.note && <p className="text-lg">{u.note}</p>}{u.videoUrl && <a className="font-semibold text-gulal underline underline-offset-4" href={u.videoUrl} target="_blank" rel="noopener noreferrer">{d.video}</a>}</li>)}</ol></div>}</div>
     </Shell>
   );
 }
 
-export function Saved({ lang, products }: { lang: Lang; products: Product[] }) {
-  const ready = useReady(), saved = useStore((s) => s.saved), d = t(lang).saved, list = products.filter((p) => saved.includes(p.slug));
-  return <Shell title={d.title}>{ready && (list.length ? <Grid items={list} lang={lang} /> : <><p className="mb-6 text-xl">{d.empty}</p><Link className="btn btn-main" href={href(lang, "/shop")}>{t(lang).home.all}</Link></>)}</Shell>;
+export function Saved({ lang }: { lang: Lang }) {
+  const ready = useReady(), saved = useStore((s) => s.saved), d = t(lang).saved, [found, setFound] = useState<Product[] | null>(null), first = useRef(saved);
+  useEffect(() => { if (!ready) return; first.current = useStore.getState().saved; if (!first.current.length) return setFound([]); fetch(`/api/pieces?lang=${lang}&slugs=${first.current.join(",")}`).then((r) => (r.ok ? r.json() : [])).then(setFound).catch(() => setFound([])); }, [ready, lang]);
+  const list = (found ?? []).filter((p) => saved.includes(p.slug));
+  return <Shell title={d.title}>{ready && found && (list.length ? <Grid items={list} lang={lang} /> : <><p className="mb-6 text-xl">{d.empty}</p><Link className="btn btn-main" href={href(lang, "/shop")}>{t(lang).home.all}</Link></>)}</Shell>;
 }
