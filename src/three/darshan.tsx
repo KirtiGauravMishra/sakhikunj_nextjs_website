@@ -2,7 +2,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import type { Scene } from "@/data/scenes";
+import type { Scene, View } from "@/data/scenes";
 
 const NEAR = 2, FAR = 14, TAN = Math.tan((21 * Math.PI) / 180), WALK = 5.2;
 
@@ -46,14 +46,16 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-const PICK = [[0, 0, 1], [0, 1, 0], [1, 0, 0]] as const, FILES = ["far", "mid", "near"];
-type Tex = [THREE.Texture, THREE.Texture, THREE.Texture, THREE.Texture];
+const PICK = [[0, 0, 1], [0, 1, 0], [1, 0, 0]] as const;
+/** The depth map first, then the layers from far to near. A picture without layers is one still sheet, far away. */
+type Tex = [THREE.Texture, ...THREE.Texture[]];
+const flat = () => { const t = new THREE.DataTexture(new Uint8Array([90, 90, 90, 255]), 1, 1); t.needsUpdate = true; return t; };
 const cache = new Map<string, Promise<Tex>>();
-function load(dir: string, small: boolean) {
-  const key = dir + small;
+function load(v: View, small: boolean) {
+  const key = v.photo + small;
   if (!cache.has(key)) {
-    const l = new THREE.TextureLoader();
-    const p = Promise.all([...FILES.map((f) => l.loadAsync(`${dir}/${f}${small ? "-s" : ""}.webp`)), l.loadAsync(`${dir}/depth.png`)]).then((t) => { t.slice(0, 3).forEach((x) => { x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 4; }); return t as Tex; });
+    const l = new THREE.TextureLoader(), y = v.layers, whole = y && v.depth;
+    const p = Promise.all([whole ? l.loadAsync(v.depth!) : flat(), ...(whole ? (small ? [y.farSmall, y.midSmall, y.nearSmall] : [y.far, y.mid, y.near]) : [v.photo]).map((u) => l.loadAsync(u))]).then((t) => { t.slice(1).forEach((x) => { x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 4; }); return t as Tex; });
     p.catch(() => cache.delete(key)); cache.set(key, p);
   }
   return cache.get(key)!;
@@ -62,11 +64,12 @@ function load(dir: string, small: boolean) {
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /** One picture you can walk into. `place` is its position on the path: the visitor stands in it when the scroll equals it. */
-function Layers({ scene, place, scroll, lite, order, onReady }: { scene: Scene; place: number; scroll: React.RefObject<number>; lite: boolean; order: number; onReady?: () => void }) {
+function Layers({ scene: whole, place, scroll, lite, order, onReady }: { scene: Scene; place: number; scroll: React.RefObject<number>; lite: boolean; order: number; onReady?: () => void }) {
+  const upright = useThree((s) => s.size.width < s.size.height), view = (upright && whole.tall) || whole.wide, scene = { ...view, glow: whole.glow };
   const [tex, setTex] = useState<Tex | null>(null), group = useRef<THREE.Group>(null), size = useThree((s) => s.size), pointer = useThree((s) => s.pointer), drift = useRef(new THREE.Vector2());
-  useEffect(() => { let live = true; load(scene.dir, lite).then((t) => { if (live) { setTex(t); onReady?.(); } }).catch(() => {}); return () => { live = false; }; }, [scene.dir, lite]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { let live = true; load(view, lite).then((t) => { if (live) { setTex(t); onReady?.(); } }).catch(() => {}); return () => { live = false; }; }, [view.photo, lite]); // eslint-disable-line react-hooks/exhaustive-deps
   const shared = useMemo(() => ({ uDepth: { value: null as THREE.Texture | null }, uMove: { value: new THREE.Vector3() }, uView: { value: new THREE.Vector4() }, uHalf: { value: new THREE.Vector2() }, uTime: { value: 0 }, uOpen: { value: 0 }, uPortal: { value: new THREE.Vector2() }, uAspect: { value: 1 }, uGlow: { value: new THREE.Color(scene.glow) } }), [scene.glow]);
-  const mats = useMemo(() => tex && PICK.map((pick, i) => new THREE.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, transparent: true, uniforms: { ...shared, uMap: { value: tex[i] }, uPick: { value: new THREE.Vector3(...pick) }, uSway: { value: i ? 1 : 0.6 }, uMist: { value: [0.42, 0.06, 0][i] }, uSolid: { value: i ? 0 : 1 } } })), [tex, shared]);
+  const mats = useMemo(() => tex && tex.slice(1).map((map, i) => new THREE.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, transparent: true, uniforms: { ...shared, uMap: { value: map }, uPick: { value: new THREE.Vector3(...PICK[i]) }, uSway: { value: i ? 1 : 0.6 }, uMist: { value: [0.42, 0.06, 0][i] }, uSolid: { value: i ? 0 : 1 } } })), [tex, shared]);
   const geo = useMemo(() => new THREE.PlaneGeometry(1, 1, lite ? 160 : 288, lite ? 90 : 162), [lite]);
   useEffect(() => () => { mats?.forEach((m) => m.dispose()); }, [mats]);
   useEffect(() => () => geo.dispose(), [geo]);
@@ -82,7 +85,7 @@ function Layers({ scene, place, scroll, lite, order, onReady }: { scene: Scene; 
     const cx = hold(fx - (a > 1.2 ? w * 0.3 : 0), X * 0.97 - w), cy = hold(fy, Y * 0.97 - h);
     drift.current.lerp(pointer, 1 - Math.exp(-dt * 2.5));
     const go = WALK * Math.pow(Math.max(0, (p + 0.72) / 1.65), 3), t = clock.elapsedTime;
-    shared.uDepth.value = tex[3]; shared.uTime.value = t; shared.uAspect.value = a; shared.uHalf.value.set(X, Y); shared.uView.value.set(cx, cy, w, h);
+    shared.uDepth.value = tex[0]; shared.uTime.value = t; shared.uAspect.value = a; shared.uHalf.value.set(X, Y); shared.uView.value.set(cx, cy, w, h);
     shared.uMove.value.set(px * go + drift.current.x * 0.09 + Math.sin(t * 0.21) * 0.035, py * go + drift.current.y * 0.05 + Math.sin(t * 0.33) * 0.018, go);
     shared.uPortal.value.set((px - cx) / w, (py - cy) / h);
     shared.uOpen.value = smooth(0.34, 0.92, p);

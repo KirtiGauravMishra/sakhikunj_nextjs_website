@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { BRAND, SITE_LIVE, SITE_URL } from "@/brand/brand";
 import { href, type Lang } from "@/i18n";
-import { sceneOf } from "@/data/scenes";
 import type { Granth, Post, Product, Quote, Yatra } from "./types";
 
 export const abs = (p: string) => (/^https?:/.test(p) ? p : SITE_URL + encodeURI(decodeURI(p)));
@@ -39,6 +38,6 @@ export function productLd(lang: Lang, p: Product) {
   return { "@context": "https://schema.org", "@type": "ProductGroup", ...base, url, productGroupID: p.slug, variesBy: "https://schema.org/size", hasVariant: p.variants.map((v) => ({ "@type": "Product", name: `${p.name}, ${v.name}`, size: v.name, sku: v.sku, ...(base.image ? { image: base.image[0] } : {}), description: p.description, offers: offer(v) })) };
 }
 const nested = (o: { slug: string; subBrand: { slug: string } }) => `/${o.subBrand.slug}/${o.slug}`;
-export const tripLd = (lang: Lang, y: Yatra) => ({ "@context": "https://schema.org", "@type": "TouristTrip", name: y.name, description: y.description, url: abs(href(lang, nested(y))), image: abs(y.images[0]?.url ?? `${sceneOf(y.subKunj?.slug ?? "", y.subBrand.slug).dir}/og.jpg`), provider: { "@id": org["@id"] }, itinerary: { "@type": "ItemList", itemListElement: y.itinerary.map((s, i) => ({ "@type": "ListItem", position: i + 1, name: s.title, description: s.text })) } });
+export const tripLd = (lang: Lang, y: Yatra, image: string) => ({ "@context": "https://schema.org", "@type": "TouristTrip", name: y.name, description: y.description, url: abs(href(lang, nested(y))), image: abs(y.images[0]?.url ?? image), provider: { "@id": org["@id"] }, itinerary: { "@type": "ItemList", itemListElement: y.itinerary.map((s, i) => ({ "@type": "ListItem", position: i + 1, name: s.title, description: s.text })) } });
 export const bookLd = (lang: Lang, g: Granth) => ({ "@context": "https://schema.org", "@type": "Book", name: g.name, description: g.description, url: abs(href(lang, nested(g))), ...(g.author ? { author: { "@type": "Person", name: g.author } } : {}) });
 export const articleLd = (lang: Lang, p: Post) => ({ "@context": "https://schema.org", "@type": "BlogPosting", headline: p.title, description: p.excerpt, image: abs(p.cover?.url ?? "/kunj/hero/og.jpg"), datePublished: p.publishedAt, dateModified: p.updatedAt, inLanguage: lang === "hi" ? "hi-IN" : "en-IN", mainEntityOfPage: abs(href(lang, `/blog/${p.slug}`)), author: { "@type": "Organization", name: p.author || BRAND.en, url: SITE_URL }, publisher: org });

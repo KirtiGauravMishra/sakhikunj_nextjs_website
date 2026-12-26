@@ -9,6 +9,8 @@ const config: NextConfig = {
   turbopack: { root: __dirname },
   images: {
     formats: ["image/avif", "image/webp"],
+    // Next refuses pictures from this computer itself; only local development needs them.
+    dangerouslyAllowLocalIP: apiHost?.hostname === "localhost",
     remotePatterns: apiHost
       ? [{ protocol: apiHost.protocol.replace(":", "") as "http" | "https", hostname: apiHost.hostname, port: apiHost.port }]
       : [],

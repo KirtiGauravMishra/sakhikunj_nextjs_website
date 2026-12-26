@@ -3,10 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { Crumbs, Grid, Ld } from "@/components/bits";
+import { Poster } from "@/components/poster";
 import { RequestForm } from "@/components/request";
-import { sceneOf } from "@/data/scenes";
+import type { Scene as Place } from "@/data/scenes";
 import { href, inr, t, type Lang } from "@/i18n";
-import { getGranths, getProduct, getProducts, getSevas, getYatras } from "@/lib/api";
+import { getGranths, getProduct, getProducts, getScene, getSevas, getYatras, placesOf } from "@/lib/api";
 import { bookLd, crumbsLd, listLd, tripLd } from "@/lib/seo";
 import type { Chapter, Granth, Seva, SubBrand, SubKunj, Yatra } from "@/lib/types";
 
@@ -14,10 +15,10 @@ type Entry = Yatra | Seva | Granth;
 export const pathOf = (x: { slug: string; subBrand: { slug: string } }) => `/${x.subBrand.slug}/${x.slug}`;
 
 /** The opening of every page inside a kunj: its own picture, edge to edge. */
-export function Scene({ lang, trail, title, line, image, scene, children }: { lang: Lang; trail: [string, string][]; title: string; line: string; image?: string | null; scene: string[]; children?: ReactNode }) {
+export function Scene({ lang, trail, title, line, image, scene, children }: { lang: Lang; trail: [string, string][]; title: string; line: string; image?: string | null; scene: Place; children?: ReactNode }) {
   return (
     <section className="relative flex min-h-[68svh] items-end overflow-hidden bg-tamal text-white">
-      <Image src={image || `${sceneOf(...scene).dir}/photo.webp`} alt="" fill priority sizes="100vw" className="object-cover object-[66%_40%]" />
+      {image ? <Image src={image} alt="" fill priority sizes="100vw" className="object-cover" /> : <Poster scene={scene} />}
       <div className="absolute inset-0 bg-[linear-gradient(0deg,rgb(8_26_27/.95),rgb(8_26_27/.35)_60%,rgb(8_26_27/.55))]" />
       <div className="wrap relative pt-32 pb-14"><Crumbs lang={lang} items={trail} dark /><h1 className="mt-4 max-w-4xl text-[clamp(2.6rem,6vw,5rem)]">{title}</h1><p className="mt-2 max-w-2xl font-display text-2xl text-gaur">{line}</p>{children}</div>
     </section>
@@ -55,7 +56,7 @@ export async function SubKunjPage({ lang, kunj, inner }: { lang: Lang; kunj: Sub
   const [items, entries] = await Promise.all([getProducts(lang, { subBrand: kunj.slug, subKunj: inner.slug }), entriesOf(kunj, lang).then((l) => l.filter((x) => x.subKunj?.slug === inner.slug))]);
   return (
     <>
-      <Scene lang={lang} trail={trail} title={inner.name} line={inner.tagline} image={inner.imageUrl} scene={[inner.slug, kunj.slug]} />
+      <Scene lang={lang} trail={trail} title={inner.name} line={inner.tagline} image={inner.imageUrl} scene={await getScene(`${kunj.slug}--${inner.slug}`, kunj.slug)} />
       <div className="wrap space-y-20 py-20">
         {entries.length > 0 && <Entries items={entries} lang={lang} />}
         {items.length > 0 && <section>{entries.length > 0 && <h2 className="mb-8 text-3xl">{d.granth.books}</h2>}<p className="mb-8 text-soft">{d.shop.count(items.length)}</p><Grid items={items} lang={lang} eager={entries.length ? 0 : 4} /></section>}
@@ -69,11 +70,11 @@ const trailOf = (x: Entry): [string, string][] => [[x.subBrand.name, `/${x.subBr
 const List = ({ title, items }: { title: string; items: string[] }) => (items.length ? <section><h2 className="mb-3 text-2xl">{title}</h2><ul className="divide-y divide-ink/15">{items.map((x) => <li key={x} className="py-3">{x}</li>)}</ul></section> : null);
 const Aside = ({ title, note, children }: { title: string; note: string; children: ReactNode }) => <aside id="ask" className="self-start rounded-lg bg-tamal p-6 text-white sm:p-9 lg:sticky lg:top-28"><h2 className="text-3xl text-gaur">{title}</h2><p className="mt-2 mb-6">{note}</p>{children}</aside>;
 
-export function YatraPage({ x, lang }: { x: Yatra; lang: Lang }) {
-  const d = t(lang), y = d.yatra;
+export async function YatraPage({ x, lang }: { x: Yatra; lang: Lang }) {
+  const d = t(lang), y = d.yatra, place = await getScene(...placesOf(x));
   return (
     <>
-      <Scene lang={lang} trail={trailOf(x)} title={x.name} line={x.tagline} image={x.images[0]?.url} scene={[x.slug, x.subKunj?.slug ?? "", x.subBrand.slug]}>
+      <Scene lang={lang} trail={trailOf(x)} title={x.name} line={x.tagline} image={x.images[0]?.url} scene={place}>
         <p className="mt-5 flex flex-wrap gap-x-7 gap-y-1 text-lg">{facts(x, lang).filter(Boolean).map((f) => <span key={f}>{f}</span>)}</p>
       </Scene>
       <div className="wrap grid gap-14 py-20 lg:grid-cols-[1.35fr_1fr]">
@@ -85,16 +86,16 @@ export function YatraPage({ x, lang }: { x: Yatra; lang: Lang }) {
         </div>
         <Aside title={y.ask2} note={y.note}><RequestForm kind="yatra" slug={x.slug} lang={lang} departures={x.departures} /></Aside>
       </div>
-      <Ld data={crumbsLd(lang, [[d.crumbs, "/"], ...trailOf(x)])} /><Ld data={tripLd(lang, x)} />
+      <Ld data={crumbsLd(lang, [[d.crumbs, "/"], ...trailOf(x)])} /><Ld data={tripLd(lang, x, place.wide.og)} />
     </>
   );
 }
 
-export function SevaPage({ x, lang }: { x: Seva; lang: Lang }) {
-  const d = t(lang), s = d.seva;
+export async function SevaPage({ x, lang }: { x: Seva; lang: Lang }) {
+  const d = t(lang), s = d.seva, place = await getScene(...placesOf(x));
   return (
     <>
-      <Scene lang={lang} trail={trailOf(x)} title={x.name} line={x.tagline} image={x.images[0]?.url} scene={[x.slug, x.subKunj?.slug ?? "", x.subBrand.slug]}><p className="mt-5 text-lg">{[s.by[x.by], x.place].filter(Boolean).join(", ")}</p></Scene>
+      <Scene lang={lang} trail={trailOf(x)} title={x.name} line={x.tagline} image={x.images[0]?.url} scene={place}><p className="mt-5 text-lg">{[s.by[x.by], x.place].filter(Boolean).join(", ")}</p></Scene>
       <div className="wrap grid gap-14 py-20 lg:grid-cols-[1.35fr_1fr]">
         <div className="space-y-12">
           {x.need && <p className="rounded-lg bg-kamal/60 p-6 text-xl"><strong>{s.need}</strong> {x.need.note}</p>}
@@ -110,10 +111,10 @@ export function SevaPage({ x, lang }: { x: Seva; lang: Lang }) {
 }
 
 export async function GranthPage({ x, lang }: { x: Granth; lang: Lang }) {
-  const d = t(lang), g = d.granth, book = x.productSlug ? await getProduct(x.productSlug, lang) : null;
+  const d = t(lang), g = d.granth, place = await getScene(...placesOf(x)), book = x.productSlug ? await getProduct(x.productSlug, lang) : null;
   return (
     <>
-      <Scene lang={lang} trail={trailOf(x)} title={x.name} line={x.tagline} image={x.images[0]?.url} scene={[x.slug, x.subKunj?.slug ?? "", x.subBrand.slug]}><p className="mt-5 text-lg">{[x.author, x.language].filter(Boolean).join(", ")}</p></Scene>
+      <Scene lang={lang} trail={trailOf(x)} title={x.name} line={x.tagline} image={x.images[0]?.url} scene={place}><p className="mt-5 text-lg">{[x.author, x.language].filter(Boolean).join(", ")}</p></Scene>
       <div className="wrap grid gap-14 py-20 lg:grid-cols-[1.5fr_1fr]">
         <div>
           <p className="max-w-prose text-xl">{x.description}</p>

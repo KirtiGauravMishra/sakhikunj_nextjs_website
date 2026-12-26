@@ -9,11 +9,12 @@ import sharp from "sharp";
 import { mkdirSync } from "node:fs";
 const [, , src, out, cuts = "0.56,0.3", top = "0"] = process.argv, T = cuts.split(",").map(Number);
 mkdirSync(out, { recursive: true });
-const W = 2048, H = 1152, N = W * H;
+const size = await sharp(src).metadata(), tall = size.height > size.width;
+const W = tall ? 1152 : 2048, H = tall ? 2048 : 1152, N = W * H;
 const rgb = await sharp(src).removeAlpha().resize(W, H, { fit: "cover" }).raw().toBuffer();
 
 async function depthOf(buf) {
-  const w = 1176, h = 658, d = await sharp(buf, { raw: { width: W, height: H, channels: 3 } }).resize(w, h, { fit: "fill" }).raw().toBuffer();
+  const w = tall ? 658 : 1176, h = tall ? 1176 : 658, d = await sharp(buf, { raw: { width: W, height: H, channels: 3 } }).resize(w, h, { fit: "fill" }).raw().toBuffer();
   const f = new Float32Array(3 * w * h), m = [0.485, 0.456, 0.406], s = [0.229, 0.224, 0.225];
   for (let i = 0; i < w * h; i++) for (let c = 0; c < 3; c++) f[c * w * h + i] = (d[i * 3 + c] / 255 - m[c]) / s[c];
   const net = await AutoModel.from_pretrained("onnx-community/depth-anything-v2-small", { dtype: "fp32" });
@@ -52,7 +53,7 @@ async function inpaint(img, hole) {
 
 let img = rgb, D = await depthOf(rgb);
 const above = (i) => Math.max(0, +top - ((i / W) | 0) / H) * 8;
-const DW = 512, DH = 288, packed = Buffer.alloc(DW * DH * 3), names = ["near", "mid", "far"];
+const DW = W / 4, DH = H / 4, packed = Buffer.alloc(DW * DH * 3), names = ["near", "mid", "far"];
 for (let k = 0; k < 3; k++) {
   const t = T[k], full = D;
   if (!k && +top) D = D.map((d, i) => (above(i) ? Math.min(d, Math.max(t - 0.05, d - above(i))) : d));
@@ -62,11 +63,11 @@ for (let k = 0; k < 3; k++) {
     depth = pushPull(D, Float32Array.from(D, (d) => (d > t + 0.015 ? 1 : 0)), W, H, 1);
     const solid = pushPull(Float32Array.from(img), Float32Array.from(D, (d) => (d > t + 0.012 ? 1 : 0)), W, H, 3);
     const o = Buffer.alloc(N * 4); for (let i = 0; i < N; i++) { for (let c = 0; c < 3; c++) o[i * 4 + c] = solid[i * 3 + c]; o[i * 4 + 3] = a[i] * 255; }
-    for (const [w, s] of [[2048, ""], [1280, "-s"]]) await sharp(o, { raw: { width: W, height: H, channels: 4 } }).resize(w).webp({ quality: 82, alphaQuality: 85, exact: true }).toFile(`${out}/${names[k]}${s}.webp`);
+    for (const [w, s] of [[W, ""], [tall ? 864 : 1280, "-s"]]) await sharp(o, { raw: { width: W, height: H, channels: 4 } }).resize(w).webp({ quality: 82, alphaQuality: 85, exact: true }).toFile(`${out}/${names[k]}${s}.webp`);
     const wide = await blur(Float32Array.from(D, (d) => (d > t - 0.03 ? 1 : 0)), 9), hole = Float32Array.from(wide, (v) => (v > 0.03 ? 1 : 0)), fill = await inpaint(img, hole), soft = await blur(hole, 3), next = Buffer.alloc(N * 3);
     for (let i = 0; i < N; i++) for (let c = 0; c < 3; c++) next[i * 3 + c] = fill[i * 3 + c] * soft[i] + img[i * 3 + c] * (1 - soft[i]);
     D = pushPull(full, Float32Array.from(hole, (v) => 1 - v), W, H, 1).map((d) => Math.min(d, t)); img = next;
-  } else for (const [w, s] of [[2048, ""], [1280, "-s"]]) await sharp(img, { raw: { width: W, height: H, channels: 3 } }).resize(w).webp({ quality: 80 }).toFile(`${out}/far${s}.webp`);
+  } else for (const [w, s] of [[W, ""], [tall ? 864 : 1280, "-s"]]) await sharp(img, { raw: { width: W, height: H, channels: 3 } }).resize(w).webp({ quality: 80 }).toFile(`${out}/far${s}.webp`);
   // Depth is kept soft and pushed past each outline, so leaves and rims bend as one piece instead of tearing.
   let small = new Float32Array(DW * DH);
   for (let y = 0; y < DH; y++) for (let x = 0; x < DW; x++) { let m = 0, inside = 0; for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const p = (y * 4 + j) * W + x * 4 + i; m += depth[p]; if (a && a[p] > 0.5) inside++; } small[y * DW + x] = a && !inside ? -1 : m / 16; }
@@ -81,4 +82,4 @@ for (let k = 0; k < 3; k++) {
 }
 await sharp(packed, { raw: { width: DW, height: DH, channels: 3 } }).png({ compressionLevel: 9 }).toFile(`${out}/depth.png`);
 await sharp(rgb, { raw: { width: W, height: H, channels: 3 } }).webp({ quality: 80 }).toFile(`${out}/photo.webp`);
-await sharp(rgb, { raw: { width: W, height: H, channels: 3 } }).resize(1200, 630).jpeg({ quality: 82 }).toFile(`${out}/og.jpg`);
+await sharp(rgb, { raw: { width: W, height: H, channels: 3 } }).resize(1200, 630, { position: "attention" }).jpeg({ quality: 82 }).toFile(`${out}/og.jpg`);

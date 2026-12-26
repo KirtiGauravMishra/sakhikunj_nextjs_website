@@ -4,9 +4,8 @@ import { Crumbs, Grid, Ld, Photo } from "@/components/bits";
 import { Buy } from "@/components/buy";
 import { SaveButton } from "@/components/client";
 import { GranthPage, SevaPage, SubKunjPage, YatraPage, entriesOf, pathOf } from "@/components/places";
-import { sceneOf } from "@/data/scenes";
 import { href, LANGS, t, type Lang } from "@/i18n";
-import { getGranth, getProduct, getProducts, getRelated, getSeva, getSubBrand, getSubBrands, getYatra } from "@/lib/api";
+import { getGranth, getProduct, getProducts, getRelated, getScene, getSeva, getSubBrand, getSubBrands, getYatra, placesOf } from "@/lib/api";
 import { crumbsLd, productLd, productPath, seo } from "@/lib/seo";
 import type { Product } from "@/lib/types";
 export const revalidate = 3600;
@@ -38,9 +37,9 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: Props) {
   const { lang, brand, product } = await params, f = await find(brand, decodeURIComponent(product), lang);
   if (!f) return {};
-  if (f.is === "sub") return seo({ lang, path: `/${brand}/${product}`, title: `${f.inner.name}: ${f.inner.tagline}`, description: `${f.inner.tagline}. ${f.kunj.story}`, image: `${sceneOf(product, brand).dir}/og.jpg` });
+  if (f.is === "sub") return seo({ lang, path: `/${brand}/${product}`, title: `${f.inner.name}: ${f.inner.tagline}`, description: `${f.inner.tagline}. ${f.kunj.story}`, image: (await getScene(`${brand}--${product}`, brand)).wide.og });
   const x = f.x;
-  return seo({ lang, path: pathOf(x), title: x.seo?.title || `${x.name}: ${x.tagline.replace(/[.।]$/, "")}`, description: x.seo?.description || x.description, image: x.images[0]?.url ?? `${sceneOf(x.subKunj?.slug ?? "", x.subBrand.slug).dir}/og.jpg` });
+  return seo({ lang, path: pathOf(x), title: x.seo?.title || `${x.name}: ${x.tagline.replace(/[.।]$/, "")}`, description: x.seo?.description || x.description, image: x.images[0]?.url ?? (await getScene(...placesOf(x))).wide.og });
 }
 
 export default async function Inside({ params }: Props) {

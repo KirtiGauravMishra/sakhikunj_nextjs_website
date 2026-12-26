@@ -1,6 +1,7 @@
 import "server-only";
 import { CONTENT } from "@/data/catalog";
 import { POSTS } from "@/data/posts";
+import { BUILT_IN, GLOW, type ApiScene, type Scene } from "@/data/scenes";
 import type { Lang } from "@/i18n";
 import type { CartItem, Chapter, Granth, Post, PostCard, Product, Quote, Seva, SubBrand, Yatra } from "./types";
 
@@ -52,6 +53,19 @@ export async function getSubBrands(g: Lang): Promise<SubBrand[]> {
   return API ? ((await get<SubBrand[]>("/sub-brands", g, ["sub-brands"])) ?? []) : CONTENT.kunjs.map((b) => say(b, g) as SubBrand);
 }
 export async function getSubBrand(slug: string, g: Lang) { return (await getSubBrands(g)).find((b) => b.slug === slug) ?? null; }
+
+/** The picture of the first of these places that has one: "tulsi--kanthi", "tulsi", and at last the grove itself. */
+export async function getScene(...keys: string[]): Promise<Scene> {
+  const live = API ? await get<Record<string, ApiScene>>("/scenes", "en", ["scenes"]).catch(() => null) : null;
+  for (const k of keys) {
+    const s = live?.[k], wide = s?.wide ?? s?.tall;
+    if (s && wide) return { glow: s.glow || GLOW, wide, tall: s.tall };
+    if (BUILT_IN[k]) return BUILT_IN[k];
+  }
+  return BUILT_IN.hero;
+}
+/** Where to look for the picture of something inside a kunj. */
+export const placesOf = (x: { subBrand: { slug: string }; subKunj?: { slug: string } | null }) => [...(x.subKunj ? [`${x.subBrand.slug}--${x.subKunj.slug}`] : []), x.subBrand.slug];
 
 export async function getProducts(g: Lang, f: { subBrand?: string; subKunj?: string; featured?: boolean; limit?: number } = {}): Promise<Product[]> {
   if (API) {

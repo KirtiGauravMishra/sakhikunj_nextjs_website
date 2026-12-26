@@ -5,9 +5,8 @@ import { Grid, StoryCard } from "@/components/bits";
 import { LeadForm } from "@/components/client";
 import { Grove } from "@/components/grove";
 import { Studio } from "@/components/studio";
-import { sceneOf } from "@/data/scenes";
 import { href, t, type Lang } from "@/i18n";
-import { getPosts, getProduct, getProducts, getSubBrands } from "@/lib/api";
+import { getPosts, getProduct, getProducts, getScene, getSubBrands } from "@/lib/api";
 import { seo } from "@/lib/seo";
 export const revalidate = 3600;
 
@@ -17,11 +16,12 @@ export async function generateMetadata({ params }: Props) { const { lang } = awa
 export default async function Home({ params }: Props) {
   const { lang } = await params, d = t(lang);
   const [brands, featured, posts, mala] = await Promise.all([getSubBrands(lang), getProducts(lang, { featured: true }), getPosts(lang, 3), getProduct("build-your-mala", lang)]);
+  const scenes = await Promise.all(["pravesh", ...brands.map((b) => b.slug)].map((s) => getScene(s)));
   // One featured piece from each kunj in turn, so no single kunj fills the row.
   const rows = brands.map((b) => featured.filter((p) => p.subBrand.slug === b.slug)), picks = [0, 1, 2].flatMap((i) => rows.flatMap((r) => r[i] ?? [])).slice(0, 8);
   return (
     <>
-      <Grove scenes={["pravesh", ...brands.map((b) => b.slug)].map((s) => sceneOf(s))}>
+      <Grove scenes={scenes}>
         <section data-stop className="flex min-h-svh items-end pb-[9svh] md:items-center md:pb-0">
           <div className="wrap"><div className="max-w-xl">
             <h1 className="text-[clamp(3.6rem,9.5vw,8rem)] leading-none! text-gaur">{d.hero.h1}</h1>

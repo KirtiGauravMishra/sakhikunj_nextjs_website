@@ -5,14 +5,13 @@ import { Crumbs, Grid, Ld } from "@/components/bits";
 import { LeadForm } from "@/components/client";
 import { Grove } from "@/components/grove";
 import { Entries, entriesOf } from "@/components/places";
-import { sceneOf } from "@/data/scenes";
 import { href, LANGS, t, type Lang } from "@/i18n";
-import { getProducts, getSubBrand, getSubBrands } from "@/lib/api";
+import { getProducts, getScene, getSubBrand, getSubBrands } from "@/lib/api";
 import { crumbsLd, listLd, seo } from "@/lib/seo";
 export const revalidate = 3600;
 type Props = { params: Promise<{ lang: Lang; brand: string }> };
 export async function generateStaticParams() { const b = await getSubBrands("en"); return LANGS.flatMap((lang) => b.map((x) => ({ lang, brand: x.slug }))); }
-export async function generateMetadata({ params }: Props) { const { lang, brand } = await params, b = await getSubBrand(brand, lang); return b ? seo({ lang, path: `/${b.slug}`, title: b.seo?.title || `${b.name}: ${b.tagline}`, description: b.seo?.description || b.story, image: `${sceneOf(b.slug).dir}/og.jpg` }) : {}; }
+export async function generateMetadata({ params }: Props) { const { lang, brand } = await params, b = await getSubBrand(brand, lang); return b ? seo({ lang, path: `/${b.slug}`, title: b.seo?.title || `${b.name}: ${b.tagline}`, description: b.seo?.description || b.story, image: (await getScene(b.slug)).wide.og }) : {}; }
 
 const STUDIO: Record<string, "mala" | "poshak" | "gift-set"> = { tulsi: "mala", shringar: "poshak", sugandh: "gift-set" };
 export default async function Kunj({ params }: Props) {
@@ -22,7 +21,7 @@ export default async function Kunj({ params }: Props) {
   const entries = await entriesOf(b, lang), rows = b.subKunjs.map((s) => ({ ...s, items: items.filter((p) => p.subKunj?.slug === s.slug), entries: entries.filter((x) => x.subKunj?.slug === s.slug) }));
   return (
     <>
-      <Grove scenes={[sceneOf(b.slug)]}>
+      <Grove scenes={[await getScene(b.slug)]}>
         <section data-stop className="flex min-h-svh items-end pt-28 pb-[9svh] md:items-center md:pb-0">
           <div className="wrap"><div className="max-w-xl">
             <Crumbs lang={lang} items={trail} dark />
