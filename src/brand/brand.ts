@@ -2,7 +2,7 @@ import tokens from "@design/tokens.json";
 
 export const color = tokens.color;
 export type LineKey = keyof typeof tokens.line;
-export const line = (slug: string) => tokens.line[slug as LineKey] ?? tokens.line.next;
+export const line = (slug: string) => tokens.line[slug as LineKey] ?? tokens.line.seva;
 /** Petal order of the logo: north first, then clockwise. */
 export const PETALS = (Object.keys(tokens.line) as LineKey[]).sort((a, b) => tokens.line[a].petal - tokens.line[b].petal);
 

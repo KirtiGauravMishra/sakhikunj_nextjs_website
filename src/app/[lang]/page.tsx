@@ -5,6 +5,7 @@ import { Grid, StoryCard } from "@/components/bits";
 import { LeadForm } from "@/components/client";
 import { Grove } from "@/components/grove";
 import { Studio } from "@/components/studio";
+import { sceneOf } from "@/data/scenes";
 import { href, t, type Lang } from "@/i18n";
 import { getPosts, getProduct, getProducts, getSubBrands } from "@/lib/api";
 import { seo } from "@/lib/seo";
@@ -16,20 +17,18 @@ export async function generateMetadata({ params }: Props) { const { lang } = awa
 export default async function Home({ params }: Props) {
   const { lang } = await params, d = t(lang);
   const [brands, picks, posts, mala] = await Promise.all([getSubBrands(lang), getProducts(lang, { featured: true, limit: 8 }), getPosts(lang, 3), getProduct("tulsi-kanthi-mala", lang)]);
-  // The camera visits the petals in the logo's order, so the panels must follow it too.
-  const order = ["idols", "itra", "vastra", "malas", "masale", "chitrapat", "divya-darshan"].flatMap((s) => brands.find((b) => b.slug === s) ?? []);
   return (
     <>
-      <Grove>
+      <Grove scenes={["pravesh", ...brands.map((b) => b.slug)].map((s) => sceneOf(s))}>
         <section data-stop className="flex min-h-svh items-end pb-[9svh] md:items-center md:pb-0">
           <div className="wrap"><div className="max-w-xl">
             <h1 className="text-[clamp(3.6rem,9.5vw,8rem)] leading-none! text-gaur">{d.hero.h1}</h1>
             <p className="mt-4 font-display text-[clamp(1.6rem,3vw,2.5rem)] leading-tight">{d.hero.line}</p>
             <p className="mt-4 max-w-md text-xl">{d.hero.sub}</p>
-            <div className="mt-7 flex flex-wrap gap-3"><a href="#idols" className="btn btn-gold">{d.hero.cta}</a><Link href={href(lang, "/shop")} className="btn btn-line">{d.hero.shop}</Link></div>
+            <div className="mt-7 flex flex-wrap gap-3"><a href={`#${brands[0]?.slug}`} className="btn btn-gold">{d.hero.cta}</a><Link href={href(lang, "/shop")} className="btn btn-line">{d.hero.shop}</Link></div>
           </div></div>
         </section>
-        {order.map((b) => (
+        {brands.map((b) => (
           <section key={b.slug} id={b.slug} data-stop className="flex min-h-[115svh] items-end pb-[16svh] md:items-center md:pb-0">
             <div className="wrap"><div className="max-w-md">
               <span aria-hidden className="mb-4 block h-1.5 w-16 rounded-full" style={{ background: line(b.slug).main }} />
@@ -40,14 +39,6 @@ export default async function Home({ params }: Props) {
             </div></div>
           </section>
         ))}
-        <section data-stop className="flex min-h-svh items-end pb-[10svh] md:items-center md:pb-0">
-          <div className="wrap"><div className="max-w-md">
-            <h2 className="text-[clamp(2.6rem,5vw,4.4rem)]">{d.hero.next}</h2>
-            <p className="mt-2 font-display text-2xl text-gaur">{d.hero.nextLine}</p>
-            <p className="mt-3 mb-6 text-lg">{d.hero.nextStory}</p>
-            <LeadForm lang={lang} source="newsletter" interest="eighth-line" label={d.lead.notify} />
-          </div></div>
-        </section>
       </Grove>
 
       <section className="wrap py-24 md:py-32">

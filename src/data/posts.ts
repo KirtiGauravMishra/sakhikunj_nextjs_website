@@ -1,7 +1,7 @@
 /** Launch articles, shown until the CRM blog is connected. English and Hindi are written separately, not machine-paired. */
 export const POSTS = [
   {
-    id: "ashtasakhi", date: "2026-12-26T00:00:00Z", cover: "/renders/home.webp", products: ["kamal-sarovar-pichwai", "gulal-zari-poshak"],
+    id: "ashtasakhi", date: "2026-12-26T00:00:00Z", cover: "/kunj/hero/photo.webp", products: ["kamal-sarovar-pichwai", "gulal-zari-poshak"],
     category: { slug: "braj", en: "Stories of Braj", hi: "ब्रज की कथाएँ" },
     en: {
       slug: "ashtasakhi-eight-sakhis-of-radha", title: "The Ashtasakhi: eight friends, eight groves", seoTitle: "Ashtasakhi: names, seva and kunj of Radha's eight sakhis",

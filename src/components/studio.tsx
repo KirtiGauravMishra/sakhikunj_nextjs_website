@@ -37,7 +37,7 @@ export function Studio({ kind, product, lang, compact }: { kind: Kind; product: 
   useEffect(() => () => clearInterval(timer.current), []);
   const ready = () => { setLive(true); if (kind === "mala") string(); };
   const subject: Subject = kind === "mala" ? { type: "mala", spec: { bead: by(BEADS, m.bead), spacer: by(SPACERS, m.spacer), tassel: by(THREADS, m.tassel), count: m.count, bare: strung } } : kind === "poshak" ? { type: "poshak", spec: { cloth: by(THREADS, k.cloth), border: by(ZARI, k.zari), crown: k.crown } } : { type: "gift", spec: { box: by(BOXES, g.box), scents: g.scents.map((s) => by(SCENTS, s)) } };
-  const l = line(kind === "mala" ? "malas" : kind === "poshak" ? "vastra" : "itra");
+  const l = line(kind === "mala" ? "tulsi" : kind === "poshak" ? "shringar" : "sugandh");
   const design = kind === "mala" ? m : kind === "poshak" ? k : g;
   const touch = <T,>(f: (x: T) => void) => (x: T) => { f(x); setDone(false); };
   return (

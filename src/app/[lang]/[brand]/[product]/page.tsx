@@ -3,17 +3,31 @@ import { line } from "@/brand/brand";
 import { Crumbs, Grid, Ld } from "@/components/bits";
 import { Buy } from "@/components/buy";
 import { LiveProduct, SaveButton } from "@/components/client";
+import { sceneOf } from "@/data/scenes";
 import { href, LANGS, t, type Lang } from "@/i18n";
-import { getProduct, getProducts, getRelated } from "@/lib/api";
+import { SubKunjPage } from "@/components/subkunj";
+import { getProduct, getProducts, getRelated, getSubBrand } from "@/lib/api";
 import { imageFor, sceneFor } from "@/lib/scene";
 import { crumbsLd, productLd, productPath, seo } from "@/lib/seo";
 export const revalidate = 3600;
 type Props = { params: Promise<{ lang: Lang; brand: string; product: string }> };
-export async function generateStaticParams() { const ps = await getProducts("en"); return LANGS.flatMap((lang) => ps.map((p) => ({ lang, brand: p.subBrand.slug, product: p.slug }))); }
-export async function generateMetadata({ params }: Props) { const { lang, product } = await params, p = await getProduct(decodeURIComponent(product), lang); return p ? seo({ lang, path: productPath(p), title: p.seo?.title || `${p.name}: ${p.tagline}`, description: p.seo?.description || p.description, image: p.images[0]?.url ?? `/renders/og-${p.subBrand.slug}.jpg` }) : {}; }
+export async function generateStaticParams() { const ps = await getProducts("en"), inner = [...new Set(ps.flatMap((p) => (p.subKunj ? [`${p.subBrand.slug}/${p.subKunj.slug}`] : [])))].map((x) => x.split("/")); return LANGS.flatMap((lang) => [...ps.map((p) => ({ lang, brand: p.subBrand.slug, product: p.slug })), ...inner.map(([brand, product]) => ({ lang, brand, product }))]); }
+/** A sub-kunj shares this address level with products, and is only open once it holds something. */
+async function innerKunj(brand: string, slug: string, lang: Lang) {
+  const kunj = await getSubBrand(brand, lang), inner = kunj?.subKunjs.find((s) => s.slug === slug);
+  if (!kunj || !inner) return null;
+  const items = await getProducts(lang, { subBrand: brand, subKunj: slug });
+  return items.length ? { kunj, inner, items } : null;
+}
+export async function generateMetadata({ params }: Props) {
+  const { lang, brand, product } = await params, k = await innerKunj(brand, product, lang);
+  if (k) return seo({ lang, path: `/${brand}/${product}`, title: `${k.inner.name}: ${k.inner.tagline}`, description: `${k.inner.tagline}. ${k.kunj.story}`, image: `${sceneOf(product, brand).dir}/og.jpg` });
+  const p = await getProduct(decodeURIComponent(product), lang); return p ? seo({ lang, path: productPath(p), title: p.seo?.title || `${p.name}: ${p.tagline}`, description: p.seo?.description || p.description, image: p.images[0]?.url ?? `${sceneOf(p.subBrand.slug).dir}/og.jpg` }) : {}; }
 
 export default async function ProductPage({ params }: Props) {
-  const { lang, brand, product } = await params, p = await getProduct(decodeURIComponent(product), lang);
+  const { lang, brand, product } = await params, k = await innerKunj(brand, product, lang);
+  if (k) return <SubKunjPage lang={lang} {...k} />;
+  const p = await getProduct(decodeURIComponent(product), lang);
   if (!p) notFound();
   if (p.subBrand.slug !== brand) permanentRedirect(href(lang, productPath(p)));
   const d = t(lang), related = await getRelated(p, lang), l = line(p.subBrand.slug), trail: [string, string][] = [[p.subBrand.name, `/${p.subBrand.slug}`], [p.name, productPath(p)]];

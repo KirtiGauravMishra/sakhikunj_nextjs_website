@@ -14,7 +14,7 @@ export function seo(o: { lang: Lang; path: string; title: string; description: s
   if (alt.en) languages["en-IN"] = abs(href("en", alt.en));
   if (alt.hi) languages["hi-IN"] = abs(href("hi", alt.hi));
   languages["x-default"] = languages["en-IN"] ?? languages["hi-IN"];
-  const url = abs(href(o.lang, o.path)), images = [{ url: abs(o.image ?? "/renders/og.jpg") }], description = clip(o.description);
+  const url = abs(href(o.lang, o.path)), images = [{ url: abs(o.image ?? "/kunj/hero/og.jpg") }], description = clip(o.description);
   return {
     title: o.absolute ? { absolute: o.title } : o.title, description,
     alternates: { canonical: url, languages },
@@ -38,4 +38,4 @@ export function productLd(lang: Lang, p: Product) {
   if (p.variants.length < 2) return { "@context": "https://schema.org", "@type": "Product", ...base, sku: p.variants[0]?.sku, offers: p.variants[0] && offer(p.variants[0]) };
   return { "@context": "https://schema.org", "@type": "ProductGroup", ...base, url, productGroupID: p.slug, variesBy: "https://schema.org/size", hasVariant: p.variants.map((v) => ({ "@type": "Product", name: `${p.name}, ${v.name}`, size: v.name, sku: v.sku, image: base.image[0], description: p.description, offers: offer(v) })) };
 }
-export const articleLd = (lang: Lang, p: Post) => ({ "@context": "https://schema.org", "@type": "BlogPosting", headline: p.title, description: p.excerpt, image: abs(p.cover?.url ?? "/renders/og.jpg"), datePublished: p.publishedAt, dateModified: p.updatedAt, inLanguage: lang === "hi" ? "hi-IN" : "en-IN", mainEntityOfPage: abs(href(lang, `/blog/${p.slug}`)), author: { "@type": "Organization", name: p.author || BRAND.en, url: SITE_URL }, publisher: org });
+export const articleLd = (lang: Lang, p: Post) => ({ "@context": "https://schema.org", "@type": "BlogPosting", headline: p.title, description: p.excerpt, image: abs(p.cover?.url ?? "/kunj/hero/og.jpg"), datePublished: p.publishedAt, dateModified: p.updatedAt, inLanguage: lang === "hi" ? "hi-IN" : "en-IN", mainEntityOfPage: abs(href(lang, `/blog/${p.slug}`)), author: { "@type": "Organization", name: p.author || BRAND.en, url: SITE_URL }, publisher: org });

@@ -1,9 +1,11 @@
-export type SubBrand = { slug: string; name: string; tagline: string; story: string; seo: { title: string; description: string } };
+/** One of the eight kunjs. `kind` picks what is inside it. */
+export type SubKunj = { slug: string; name: string; tagline: string; imageUrl?: string | null };
+export type SubBrand = { slug: string; name: string; tagline: string; story: string; kind: "shop" | "yatra" | "granth" | "seva"; imageUrl?: string | null; subKunjs: SubKunj[]; seo: { title: string; description: string } };
 export type Variant = { sku: string; name: string; price: number; mrp: number; inStock: boolean; stockLeft: number | null };
 export type Product = {
   id: string; slug: string; name: string; tagline: string; description: string; highlights: string[];
-  subBrand: { slug: string; name: string }; category: string; images: { url: string; alt: string }[];
-  configurator: "mala" | "poshak" | "gift-set" | null; variants: Variant[]; price: number; mrp: number;
+  subBrand: { slug: string; name: string }; subKunj?: { slug: string; name: string } | null; category: string; images: { url: string; alt: string }[];
+  configurator: "mala" | "poshak" | "gift-set" | "bhog" | null; variants: Variant[]; price: number; mrp: number;
   inStock: boolean; featured: boolean; tags: string[]; seo: { title: string; description: string }; updatedAt: string;
 };
 export type PostCard = {

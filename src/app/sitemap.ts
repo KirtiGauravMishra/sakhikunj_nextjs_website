@@ -16,6 +16,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     ...["/", "/shop", "/studio", "/blog", "/about"].flatMap((p) => pair(p, p)),
     ...brands.flatMap((b) => pair(`/${b.slug}`, `/${b.slug}`)),
+    ...[...new Set(products.flatMap((p) => (p.subKunj ? [`/${p.subBrand.slug}/${p.subKunj.slug}`] : [])))].flatMap((p) => pair(p, p)),
     ...products.flatMap((p) => pair(productPath(p), productPath(p), p.updatedAt)),
     ...posts.flatMap((p) => pair(p.alternates.en && `/blog/${p.alternates.en}`, p.alternates.hi && `/blog/${p.alternates.hi}`, p.updatedAt)),
   ];

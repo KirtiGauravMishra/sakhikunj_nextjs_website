@@ -16,10 +16,10 @@ async function get<T>(path: string, lang: Lang, tags: string[]): Promise<T | nul
 }
 
 /* ---- samples ---- */
-const brandOf = (b: (typeof SUB_BRANDS)[number], g: Lang): SubBrand => ({ slug: b.slug, name: b.name[g], tagline: b.tagline[g], story: b.story[g], seo: { title: b.seo.title[g], description: b.seo.description[g] } });
+const brandOf = (b: (typeof SUB_BRANDS)[number], g: Lang): SubBrand => ({ slug: b.slug, name: b.name[g], tagline: b.tagline[g], story: b.story[g], kind: b.kind, subKunjs: b.subKunjs.map((s) => ({ slug: s.slug, name: s.name[g], tagline: s.tagline[g] })), seo: { title: `${b.name[g]}: ${b.tagline[g]}`, description: b.story[g] } });
 const productOf = (p: (typeof PRODUCTS)[number], g: Lang): Product => ({
   id: p.slug, slug: p.slug, name: p.name[g], tagline: p.tagline[g], description: p.description[g], highlights: p.highlights.map((h) => h[g]),
-  subBrand: { slug: p.sub, name: SUB_BRANDS.find((b) => b.slug === p.sub)!.name[g] }, category: p.cat, images: [], configurator: p.configurator ?? null,
+  subBrand: { slug: p.sub, name: SUB_BRANDS.find((b) => b.slug === p.sub)!.name[g] }, subKunj: { slug: p.inner, name: SUB_BRANDS.find((b) => b.slug === p.sub)!.subKunjs.find((s) => s.slug === p.inner)!.name[g] }, category: p.cat, images: [], configurator: p.configurator ?? null,
   variants: p.variants.map(([sku, name, price, mrp]) => ({ sku, name: name[g], price, mrp, inStock: true, stockLeft: null })),
   price: p.variants[0][2], mrp: p.variants[0][3], inStock: true, featured: !!p.featured, tags: [], updatedAt: "2026-12-26T00:00:00Z",
   seo: { title: `${p.name[g]}: ${p.tagline[g]}`, description: p.description[g] },
@@ -35,14 +35,15 @@ export async function getSubBrands(g: Lang): Promise<SubBrand[]> {
 }
 export async function getSubBrand(slug: string, g: Lang) { return (await getSubBrands(g)).find((b) => b.slug === slug) ?? null; }
 
-export async function getProducts(g: Lang, f: { subBrand?: string; featured?: boolean; limit?: number } = {}): Promise<Product[]> {
+export async function getProducts(g: Lang, f: { subBrand?: string; subKunj?: string; featured?: boolean; limit?: number } = {}): Promise<Product[]> {
   if (API) {
     const q = new URLSearchParams({ limit: String(f.limit ?? 100) });
     if (f.subBrand) q.set("subBrand", f.subBrand);
+    if (f.subKunj) q.set("subKunj", f.subKunj);
     if (f.featured) q.set("featured", "true");
     return (await get<{ items: Product[] }>(`/products?${q}`, g, ["products"]))?.items ?? [];
   }
-  return PRODUCTS.filter((p) => (!f.subBrand || p.sub === f.subBrand) && (!f.featured || p.featured)).slice(0, f.limit).map((p) => productOf(p, g));
+  return PRODUCTS.filter((p) => (!f.subBrand || p.sub === f.subBrand) && (!f.subKunj || p.inner === f.subKunj) && (!f.featured || p.featured)).slice(0, f.limit).map((p) => productOf(p, g));
 }
 export async function getProduct(slug: string, g: Lang): Promise<Product | null> {
   if (API) return get<Product>(`/products/${encodeURIComponent(slug)}`, g, ["products", `product:${slug}`]);

@@ -4,7 +4,8 @@ import { Canvas } from "@react-three/fiber";
 import { Component, useEffect, useRef, useState, type ReactNode } from "react";
 import { Studio } from "./lights";
 import { GiftBox, Mala, Model, Poshak, type GiftSpec, type MalaSpec, type PoshakSpec, type SceneSpec } from "./models";
-import { Kunj } from "./kunj";
+import type { Scene } from "@/data/scenes";
+import { Darshan } from "./darshan";
 
 class Safe extends Component<{ children: ReactNode; fallback?: ReactNode }, { dead: boolean }> {
   state = { dead: false };
@@ -46,14 +47,14 @@ export function ProductStage({ subject, still, onReady }: { subject: Subject; st
   );
 }
 
-export function KunjStage({ scroll, onReady }: { scroll: React.RefObject<number>; onReady?: () => void }) {
+export function KunjStage({ scenes, scroll, onReady }: { scenes: Scene[]; scroll: React.RefObject<number>; onReady?: () => void }) {
   const [ref, on] = useOnScreen<HTMLDivElement>();
   const [lite] = useState(() => window.innerWidth < 820 || (navigator.hardwareConcurrency ?? 8) <= 4);
   return (
     <div ref={ref} className="absolute inset-0">
       <Safe>
-        <Canvas dpr={lite ? [1, 1.4] : [1, 1.75]} camera={{ fov: 42, position: [0, 2.7, 6.4], far: 40 }} frameloop={on ? "always" : "never"} gl={{ antialias: true, powerPreference: "high-performance" }} onCreated={() => setTimeout(() => onReady?.(), 300)}>
-          <Kunj scroll={scroll} lite={lite} />
+        <Canvas dpr={lite ? [1, 1.4] : [1, 1.75]} camera={{ fov: 42, position: [0, 0, 0] }} frameloop={on ? "always" : "never"} gl={{ antialias: true, powerPreference: "high-performance" }}>
+          <Darshan scenes={scenes} scroll={scroll} lite={lite} onReady={() => setTimeout(() => onReady?.(), 200)} />
         </Canvas>
       </Safe>
     </div>

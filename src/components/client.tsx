@@ -33,7 +33,7 @@ function BagLink({ lang }: { lang: Lang }) {
 
 export function Header({ lang, brands }: { lang: Lang; brands: { slug: string; name: string }[] }) {
   const d = t(lang).nav, path = usePathname(), [open, setOpen] = useState(false), [solid, setSolid] = useState(false), [alt, setAlt] = useState<string>();
-  const inner = path.replace(/^\/(en|hi)(?=\/|$)/, "") || "/", home = inner === "/";
+  const inner = path.replace(/^\/(en|hi)(?=\/|$)/, "") || "/", home = inner === "/" || brands.some((b) => inner === `/${b.slug}`);
   useEffect(() => { const f = () => setSolid(scrollY > 40); f(); addEventListener("scroll", f, { passive: true }); return () => removeEventListener("scroll", f); }, []);
   useEffect(() => {
     setOpen(false);

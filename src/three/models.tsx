@@ -342,7 +342,7 @@ export function Model({ spec, hq }: { spec: SceneSpec; hq?: boolean }) {
     case "gift": return <GiftBox />;
     case "diya": return <group scale={2.6}><Diya /></group>;
     case "mor-pankh": return <MorPankh s={1.9} position={[0, 1.15, 0]} />;
-    default: return <Lotus tip={line(spec.kind).main} />;
+    default: return <Lotus tip={"#f2b84b"} />;
   }
 }
 /** Rough height of each model, used to frame the camera. */

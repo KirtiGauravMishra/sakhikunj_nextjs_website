@@ -8,7 +8,7 @@ type Props = { params: Promise<{ lang: Lang }> };
 export async function generateMetadata({ params }: Props) { const { lang } = await params, d = t(lang).studio; return seo({ lang, path: "/studio", title: d.title, description: d.desc }); }
 export default async function StudioHome({ params }: Props) {
   const { lang } = await params, d = t(lang), s = d.studio;
-  const cards = [["mala", s.mala, s.malaSub, "malas", "tulsi-kanthi-mala"], ["poshak", s.poshak, s.poshakSub, "vastra", "gulal-zari-poshak"], ["gift-set", s.gift, s.giftSub, "itra", "ashtagandh-gift-set"]] as const;
+  const cards = [["mala", s.mala, s.malaSub, "tulsi", "tulsi-kanthi-mala"], ["poshak", s.poshak, s.poshakSub, "shringar", "gulal-zari-poshak"], ["gift-set", s.gift, s.giftSub, "sugandh", "ashtagandh-gift-set"]] as const;
   return (
     <div className="wrap pt-32 pb-28">
       <h1 className="max-w-3xl text-[clamp(2.6rem,6vw,4.8rem)]">{d.home.studio}</h1><p className="mt-4 mb-12 max-w-xl text-xl text-soft">{d.home.studioSub}</p>
