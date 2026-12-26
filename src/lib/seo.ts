@@ -1,19 +1,21 @@
 import type { Metadata } from "next";
 import { BRAND, SITE_LIVE, SITE_URL } from "@/brand/brand";
 import { href, type Lang } from "@/i18n";
+import { getSiteImage } from "./api";
+import { productPath } from "./paths";
 import type { Granth, Post, Product, Quote, Yatra } from "./types";
 
 export const abs = (p: string) => (/^https?:/.test(p) ? p : SITE_URL + encodeURI(decodeURI(p)));
 const clip = (s: string, n = 158) => (s.length <= n ? s : s.slice(0, s.lastIndexOf(" ", n)) + "…");
 
 /** One place for title, canonical, hreflang, Open Graph and Twitter tags. */
-export function seo(o: { lang: Lang; path: string; title: string; description: string; image?: string; absolute?: boolean; type?: "website" | "article"; noindex?: boolean; alternates?: Partial<Record<Lang, string>>; published?: string; modified?: string }): Metadata {
+export async function seo(o: { lang: Lang; path: string; title: string; description: string; image?: string; absolute?: boolean; type?: "website" | "article"; noindex?: boolean; alternates?: Partial<Record<Lang, string>>; published?: string; modified?: string }): Promise<Metadata> {
   const alt = o.alternates ?? { en: o.path, hi: o.path };
   const languages: Record<string, string> = {};
   if (alt.en) languages["en-IN"] = abs(href("en", alt.en));
   if (alt.hi) languages["hi-IN"] = abs(href("hi", alt.hi));
   languages["x-default"] = languages["en-IN"] ?? languages["hi-IN"];
-  const url = abs(href(o.lang, o.path)), images = [{ url: abs(o.image ?? "/kunj/hero/og.jpg") }], description = clip(o.description);
+  const url = abs(href(o.lang, o.path)), images = [{ url: abs(o.image ?? (await getSiteImage("shared-link", o.lang)).url) }], description = clip(o.description);
   return {
     title: o.absolute ? { absolute: o.title } : o.title, description,
     alternates: { canonical: url, languages },
@@ -27,8 +29,6 @@ const org = { "@type": "Organization", "@id": `${SITE_URL}/#org`, name: BRAND.en
 export const orgLd = (lang: Lang) => ({ "@context": "https://schema.org", "@graph": [org, { "@type": "WebSite", "@id": `${SITE_URL}/#site`, url: SITE_URL, name: BRAND[lang], alternateName: BRAND[lang === "en" ? "hi" : "en"], inLanguage: ["en-IN", "hi-IN"], publisher: { "@id": org["@id"] } }] });
 export const crumbsLd = (lang: Lang, items: [string, string][]) => ({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: items.map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: abs(href(lang, path)) })) });
 export const listLd = (lang: Lang, name: string, ps: Product[]) => ({ "@context": "https://schema.org", "@type": "ItemList", name, numberOfItems: ps.length, itemListElement: ps.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: abs(href(lang, productPath(p))), name: p.name })) });
-export const productPath = (p: Pick<Product, "slug" | "subBrand">) => `/${p.subBrand.slug}/${p.slug}`;
-export const linePath = (l: Quote["lines"][number], brand: string) => `/${brand}/${l.productSlug}`;
 
 export function productLd(lang: Lang, p: Product) {
   const url = abs(href(lang, productPath(p)));

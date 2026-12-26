@@ -1,4 +1,10 @@
 {
-  "default": ["0.45,0.2"],
+  "default": ["auto"],
+  "pravesh/wide": ["0.45,0.2"],
+  "pravesh/tall": ["0.45,0.2"],
+  "shringar/wide": ["0.32,0.09"],
+  "granth/wide": ["0.43,0.14"],
+  "sugandh/wide": ["0.44,0.3"],
+  "sugandh/tall": ["0.44,0.3"],
   "hero/wide": ["0.56,0.3", "0.63"]
 }

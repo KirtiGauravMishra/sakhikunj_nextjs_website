@@ -2,7 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { line } from "@/brand/brand";
 import { href, inr, t, type Lang } from "@/i18n";
-import { productPath } from "@/lib/seo";
+import { productPath } from "@/lib/paths";
 import type { PostCard, Product } from "@/lib/types";
 import { SaveButton, Tilt } from "./client";
 
@@ -31,13 +31,16 @@ export function Price({ p, lang, big }: { p: Pick<Product, "price" | "mrp">; lan
   return <span className={`flex items-baseline gap-2 tabular-nums ${big ? "text-3xl" : "text-lg"}`}><span className="font-semibold">{inr(p.price)}</span>{p.mrp > p.price && <s className="text-[.72em] opacity-65">{inr(p.mrp)}</s>}</span>;
 }
 
+/** What to show first on a short shelf: chosen pieces, then those with a photo. */
+export const picks = (items: Product[]) => { const rank = (p: Product) => (p.featured ? 0 : 1) + (p.images.length ? 0 : 2); return [...items].sort((a, b) => rank(a) - rank(b)); };
+
 export function ProductCard({ p, lang, priority }: { p: Product; lang: Lang; priority?: boolean }) {
   const l = line(p.subBrand.slug);
   return (
     <article className="relative h-full">
       <Tilt className="h-full">
         <Link href={href(lang, productPath(p))} className="group flex h-full flex-col">
-          <div className="relative aspect-[4/5] overflow-hidden rounded-t-[999px] rounded-b-md" style={{ background: `radial-gradient(90% 62% at 50% 62%, color-mix(in srgb, ${l.main} 62%, ${l.deep}), ${l.deep})` }}>
+          <div className="relative aspect-[4/5] overflow-hidden rounded-t-[999px] rounded-b-md" style={{ background: `radial-gradient(90% 62% at 50% 56%, color-mix(in srgb, ${l.main} 14%, white), color-mix(in srgb, ${l.main} 34%, white))` }}>
             <Photo url={p.images[0]?.url} alt={p.images[0]?.alt || p.name} sizes="(max-width: 640px) 50vw, (max-width: 1100px) 33vw, 300px" priority={priority} />
           </div>
           <div className="flex flex-1 flex-col gap-0.5 pt-4">

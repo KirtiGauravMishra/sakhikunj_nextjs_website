@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
-import { Crumbs, Grid, Ld } from "@/components/bits";
+import { Crumbs, Grid, Ld, Photo } from "@/components/bits";
 import { Poster } from "@/components/poster";
 import { RequestForm } from "@/components/request";
 import type { Scene as Place } from "@/data/scenes";
@@ -34,10 +34,12 @@ function facts(x: Entry, lang: Lang) {
 
 /** Yatras, sevas and granths read as a list of names, not as goods on a shelf. */
 export function Entries({ items, lang }: { items: Entry[]; lang: Lang }) {
+  const photos = items.some((x) => x.images.length);
   return (
     <ul>{items.map((x) => (
       <li key={x.slug} className="border-t border-ink/15 last:border-b">
-        <Link href={href(lang, pathOf(x))} className="group grid gap-x-10 gap-y-1 py-7 md:grid-cols-[1.1fr_1fr]">
+        <Link href={href(lang, pathOf(x))} className={`group grid items-center gap-x-6 gap-y-1 py-6 md:gap-x-10 ${photos ? "grid-cols-[6.5rem_1fr] md:grid-cols-[13rem_1.1fr_1fr]" : "md:grid-cols-[1.1fr_1fr]"}`}>
+          {photos && <span className="relative row-span-2 aspect-square overflow-hidden rounded-md bg-tamal md:row-span-1 md:aspect-[3/2]"><Photo url={x.images[0]?.url} alt={x.images[0]?.alt ?? ""} sizes="(max-width:768px) 104px, 208px" /></span>}
           <span><span className="block font-display text-[clamp(1.7rem,2.8vw,2.4rem)] leading-tight group-hover:text-gulal">{x.name}</span><span className="mt-1 block text-lg text-soft">{x.tagline}</span></span>
           <span className="flex flex-wrap items-baseline gap-x-6 text-lg md:justify-end">{facts(x, lang).filter(Boolean).map((f) => <span key={f}>{f}</span>)}</span>
         </Link>

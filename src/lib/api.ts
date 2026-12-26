@@ -2,6 +2,7 @@ import "server-only";
 import { CONTENT } from "@/data/catalog";
 import { POSTS } from "@/data/posts";
 import { BUILT_IN, GLOW, type ApiScene, type Scene } from "@/data/scenes";
+import { SITE_IMAGES, type SiteImage } from "@/data/site-images";
 import type { Lang } from "@/i18n";
 import type { CartItem, Chapter, Granth, Post, PostCard, Product, Quote, Seva, SubBrand, Yatra } from "./types";
 
@@ -54,6 +55,10 @@ export async function getSubBrands(g: Lang): Promise<SubBrand[]> {
 }
 export async function getSubBrand(slug: string, g: Lang) { return (await getSubBrands(g)).find((b) => b.slug === slug) ?? null; }
 
+export async function getSiteImage(key: SiteImage, lang: Lang): Promise<{ url: string; alt: string }> {
+  const live = API ? await get<Record<string, { url: string; alt: string }>>("/site-images", lang, ["site-images"]).catch(() => null) : null;
+  return live?.[key] ?? { url: SITE_IMAGES[key], alt: "" };
+}
 /** The picture of the first of these places that has one: "tulsi--kanthi", "tulsi", and at last the grove itself. */
 export async function getScene(...keys: string[]): Promise<Scene> {
   const live = API ? await get<Record<string, ApiScene>>("/scenes", "en", ["scenes"]).catch(() => null) : null;

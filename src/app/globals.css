@@ -60,6 +60,10 @@
     @keyframes rise { from { opacity: 0; transform: translateY(44px); } }
   }
 }
+@keyframes sway { from { rotate: -1.6deg; } to { rotate: 1.6deg; } }
+.sway { transform-origin: 50% 0; animation: sway 3.4s ease-in-out infinite alternate; }
+.sway:hover, .sway:focus-within { animation-play-state: paused; }
+
 .prose-kunj { font-size: 1.15rem; line-height: 1.75; }
 .prose-kunj h2 { font-size: 1.9rem; margin: 2.6rem 0 .8rem; scroll-margin-top: 6rem; }
 .prose-kunj h3 { font-size: 1.4rem; margin: 2rem 0 .6rem; scroll-margin-top: 6rem; }

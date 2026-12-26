@@ -1,13 +1,14 @@
 // Turns one picture of a kunj into a layered 3D scene for the website.
-//   node build.mjs <picture> <out dir> [near,middle cut] [top]
+//   node build.mjs <picture> <out dir> [near,middle cut, or auto] [top]
 // `top` (0..1 from the top) keeps the near layer below a line, for pictures where the arch is as close as the stone.
 // Needs @huggingface/transformers and sharp, plus LaMa (Carve/LaMa-ONNX lama_fp32.onnx) at $LAMA. Both models are Apache-2.0.
 // 1. estimates depth  2. cuts near, middle and far layers  3. paints in what each layer was hiding
 import { AutoModel, Tensor } from "@huggingface/transformers";
 import ort from "onnxruntime-node";
 import sharp from "sharp";
+import { autoCuts } from "./cut.mjs";
 import { mkdirSync } from "node:fs";
-const [, , src, out, cuts = "0.56,0.3", top = "0"] = process.argv, T = cuts.split(",").map(Number);
+const [, , src, out, cuts = "auto", top = "0"] = process.argv;
 mkdirSync(out, { recursive: true });
 const size = await sharp(src).metadata(), tall = size.height > size.width;
 const W = tall ? 1152 : 2048, H = tall ? 2048 : 1152, N = W * H;
@@ -52,6 +53,8 @@ async function inpaint(img, hole) {
 }
 
 let img = rgb, D = await depthOf(rgb);
+const T = cuts === "auto" ? autoCuts(D, W, H) : cuts.split(",").map(Number);
+console.log("cuts", T.join(","));
 const above = (i) => Math.max(0, +top - ((i / W) | 0) / H) * 8;
 const DW = W / 4, DH = H / 4, packed = Buffer.alloc(DW * DH * 3), names = ["near", "mid", "far"];
 for (let k = 0; k < 3; k++) {

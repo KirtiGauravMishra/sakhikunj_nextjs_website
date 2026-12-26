@@ -2,7 +2,8 @@ import type { MetadataRoute } from "next";
 import { href } from "@/i18n";
 import { getProducts, getSitemapPosts, getSubBrands } from "@/lib/api";
 import { entriesOf, pathOf } from "@/components/places";
-import { abs, productPath } from "@/lib/seo";
+import { productPath } from "@/lib/paths";
+import { abs } from "@/lib/seo";
 export const revalidate = 3600;
 
 function pair(en: string | undefined, hi: string | undefined, lastModified?: string): MetadataRoute.Sitemap {

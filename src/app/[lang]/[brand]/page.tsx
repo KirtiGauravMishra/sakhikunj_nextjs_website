@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { line } from "@/brand/brand";
-import { Crumbs, Grid, Ld } from "@/components/bits";
+import { Crumbs, Grid, Ld, picks } from "@/components/bits";
 import { LeadForm } from "@/components/client";
 import { Grove } from "@/components/grove";
+import { PickBhog } from "@/components/pick";
 import { Entries, entriesOf } from "@/components/places";
 import { href, LANGS, t, type Lang } from "@/i18n";
 import { getProducts, getScene, getSubBrand, getSubBrands } from "@/lib/api";
@@ -19,9 +20,12 @@ export default async function Kunj({ params }: Props) {
   if (!b) notFound();
   const d = t(lang), items = await getProducts(lang, { subBrand: b.slug }), l = line(b.slug), trail: [string, string][] = [[b.name, `/${b.slug}`]], kind = STUDIO[b.slug];
   const entries = await entriesOf(b, lang), rows = b.subKunjs.map((s) => ({ ...s, items: items.filter((p) => p.subKunj?.slug === s.slug), entries: entries.filter((x) => x.subKunj?.slug === s.slug) }));
+  const scene = await getScene(b.slug);
+  // In the bhog kunj the first pieces with a photo hang in the mango tree.
+  const hanging = b.slug === "satvik-bhog" ? picks(items).filter((p) => p.images.length && p.inStock && !p.configurator).slice(0, 6).map((p) => { const v = p.variants.find((x) => x.inStock)!; return { slug: p.slug, name: p.name, price: v.price, sku: v.sku, image: p.images[0].url }; }) : [];
   return (
     <>
-      <Grove scenes={[await getScene(b.slug)]}>
+      <Grove scenes={[scene]}>
         <section data-stop className="flex min-h-svh items-end pt-28 pb-[9svh] md:items-center md:pb-0">
           <div className="wrap"><div className="max-w-xl">
             <Crumbs lang={lang} items={trail} dark />
@@ -32,6 +36,7 @@ export default async function Kunj({ params }: Props) {
           </div></div>
         </section>
       </Grove>
+      {hanging.length > 2 && <PickBhog items={hanging} scene={scene} lang={lang} />}
       <section className="wrap py-20 md:py-28">
         <h2 className="text-[clamp(2.2rem,4.6vw,3.8rem)]">{d.hero.inside}</h2>
         <ul className="mt-8 grid gap-x-10 md:grid-cols-2">
@@ -46,7 +51,7 @@ export default async function Kunj({ params }: Props) {
           <section key={s.slug}>
             <div className="mb-8 flex flex-wrap items-end justify-between gap-4"><div><h2 className="text-[clamp(2rem,3.6vw,3rem)]">{s.name}</h2><p className="mt-1 text-lg text-soft">{s.tagline}</p></div>{s.items.length > 4 && <Link href={href(lang, `/${b.slug}/${s.slug}`)} className="font-semibold text-gulal underline underline-offset-4">{d.shop.seeAll(s.items.length)}<span className="sr-only">: {s.name}</span></Link>}</div>
             {s.entries.length > 0 && <Entries items={s.entries} lang={lang} />}
-            {s.items.length > 0 && <div className={s.entries.length ? "pt-12" : ""}><Grid items={s.items.slice(0, 4)} lang={lang} /></div>}
+            {s.items.length > 0 && <div className={s.entries.length ? "pt-12" : ""}><Grid items={picks(s.items).slice(0, 4)} lang={lang} /></div>}
           </section>
         ))}
       </div>

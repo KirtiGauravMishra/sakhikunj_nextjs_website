@@ -6,7 +6,7 @@ import { LeadForm } from "@/components/client";
 import { Grove } from "@/components/grove";
 import { Studio } from "@/components/studio";
 import { href, t, type Lang } from "@/i18n";
-import { getPosts, getProduct, getProducts, getScene, getSubBrands } from "@/lib/api";
+import { getPosts, getProduct, getProducts, getScene, getSiteImage, getSubBrands } from "@/lib/api";
 import { seo } from "@/lib/seo";
 export const revalidate = 3600;
 
@@ -16,6 +16,7 @@ export async function generateMetadata({ params }: Props) { const { lang } = awa
 export default async function Home({ params }: Props) {
   const { lang } = await params, d = t(lang);
   const [brands, featured, posts, mala] = await Promise.all([getSubBrands(lang), getProducts(lang, { featured: true }), getPosts(lang, 3), getProduct("build-your-mala", lang)]);
+  const gift = await getSiteImage("packaging-family", lang);
   const scenes = await Promise.all(["pravesh", ...brands.map((b) => b.slug)].map((s) => getScene(s)));
   // One featured piece from each kunj in turn, so no single kunj fills the row.
   const rows = brands.map((b) => featured.filter((p) => p.subBrand.slug === b.slug)), picks = [0, 1, 2].flatMap((i) => rows.flatMap((r) => r[i] ?? [])).slice(0, 8);
@@ -60,7 +61,7 @@ export default async function Home({ params }: Props) {
       </section>
 
       <section className="grid bg-tamal text-white lg:grid-cols-2">
-        <div className="relative min-h-80 lg:min-h-[38rem]"><Image src="/visuals/packaging-family.webp" alt="" fill sizes="(max-width:1024px) 100vw, 50vw" className="object-cover" /></div>
+        <div className="relative min-h-80 lg:min-h-[38rem]"><Image src={gift.url} alt={gift.alt} fill sizes="(max-width:1024px) 100vw, 50vw" className="object-cover" /></div>
         <div className="flex items-center px-5 py-16 sm:px-12 lg:px-16"><div className="w-full max-w-lg"><h2 className="text-[clamp(2rem,3.4vw,3rem)] text-gaur">{d.home.gift}</h2><p className="mt-3 mb-7 text-lg">{d.home.giftSub}</p><LeadForm lang={lang} source="gifting" label={d.lead.send} message /></div></div>
       </section>
     </>

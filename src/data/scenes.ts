@@ -16,7 +16,17 @@ const view = (dir: string, aspect: number, portal: [number, number], focus = por
   photo: `${dir}/photo.webp`, og: `${dir}/og.jpg`, aspect, portal, focus, depth: `${dir}/depth.png`,
   layers: { near: `${dir}/near.webp`, mid: `${dir}/mid.webp`, far: `${dir}/far.webp`, nearSmall: `${dir}/near-s.webp`, midSmall: `${dir}/mid-s.webp`, farSmall: `${dir}/far-s.webp` },
 });
+type P = [number, number];
+const both = (slug: string, portal: P, focus: P, tallPortal: P, tallFocus: P, glow = GLOW): Scene => ({ glow, wide: view(`/kunj/${slug}`, 16 / 9, portal, focus), tall: view(`/kunj/${slug}--tall`, 9 / 16, tallPortal, tallFocus) });
 export const BUILT_IN: Record<string, Scene> = {
-  pravesh: { glow: GLOW, wide: view("/kunj/pravesh", 16 / 9, [0.51, 0.5]), tall: view("/kunj/pravesh--tall", 9 / 16, [0.5, 0.5]) },
+  pravesh: both("pravesh", [0.51, 0.5], [0.51, 0.5], [0.5, 0.5], [0.5, 0.5]),
+  shringar: both("shringar", [0.5, 0.53], [0.5, 0.5], [0.5, 0.55], [0.5, 0.55]),
+  "divya-darshan": both("divya-darshan", [0.5, 0.47], [0.5, 0.5], [0.56, 0.52], [0.56, 0.52], "#f6e6c4"),
+  "satvik-bhog": both("satvik-bhog", [0.52, 0.53], [0.52, 0.53], [0.5, 0.6], [0.5, 0.6]),
+  chitrapat: both("chitrapat", [0.5, 0.49], [0.5, 0.49], [0.5, 0.52], [0.5, 0.52]),
+  granth: both("granth", [0.5, 0.52], [0.5, 0.52], [0.5, 0.55], [0.5, 0.55]),
+  sugandh: both("sugandh", [0.5, 0.47], [0.5, 0.55], [0.49, 0.52], [0.49, 0.52], "#cfe0ee"),
+  seva: both("seva", [0.52, 0.47], [0.5, 0.55], [0.51, 0.54], [0.51, 0.54]),
+  tulsi: both("tulsi", [0.6, 0.47], [0.53, 0.52], [0.66, 0.515], [0.5, 0.55], "#f3e9d2"),
   hero: { glow: GLOW, wide: view("/kunj/hero", 16 / 9, [0.66, 0.46], [0.66, 0.5]) },
 };

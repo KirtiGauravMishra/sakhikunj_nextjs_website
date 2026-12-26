@@ -1,7 +1,9 @@
 import type { NextConfig } from "next";
 
 const api = process.env.API_URL;
-const apiHost = api ? new URL(api) : null;
+// Pictures come from the API, or from MEDIA_URL when the API hands out another address for them.
+const hosts = [api, process.env.MEDIA_URL].filter((u): u is string => !!u).map((u) => new URL(u));
+const atHome = hosts.some((h) => /^(localhost|127\.|192\.168\.|10\.)/.test(h.hostname));
 
 const config: NextConfig = {
   poweredByHeader: false,
@@ -9,11 +11,9 @@ const config: NextConfig = {
   turbopack: { root: __dirname },
   images: {
     formats: ["image/avif", "image/webp"],
-    // Next refuses pictures from this computer itself; only local development needs them.
-    dangerouslyAllowLocalIP: apiHost?.hostname === "localhost",
-    remotePatterns: apiHost
-      ? [{ protocol: apiHost.protocol.replace(":", "") as "http" | "https", hostname: apiHost.hostname, port: apiHost.port }]
-      : [],
+    // Next refuses pictures from this computer and the home network; only local development needs them.
+    dangerouslyAllowLocalIP: atHome,
+    remotePatterns: hosts.map((h) => ({ protocol: h.protocol.replace(":", "") as "http" | "https", hostname: h.hostname, port: h.port })),
   },
   async rewrites() {
     // The browser only ever talks to this origin, so the API needs no CORS entry per domain.
