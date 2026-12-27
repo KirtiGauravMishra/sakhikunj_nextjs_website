@@ -6,6 +6,8 @@ import { productPath } from "./paths";
 import type { Granth, Post, Product, Quote, Yatra } from "./types";
 
 export const abs = (p: string) => (/^https?:/.test(p) ? p : SITE_URL + encodeURI(decodeURI(p)));
+/** A picture cut to the size that WhatsApp, Facebook and Google expect. */
+const ogImage = (src: string) => `${SITE_URL}/render/og?src=${encodeURIComponent(src)}`;
 const clip = (s: string, n = 158) => (s.length <= n ? s : s.slice(0, s.lastIndexOf(" ", n)) + "…");
 
 /** One place for title, canonical, hreflang, Open Graph and Twitter tags. */
@@ -15,7 +17,7 @@ export async function seo(o: { lang: Lang; path: string; title: string; descript
   if (alt.en) languages["en-IN"] = abs(href("en", alt.en));
   if (alt.hi) languages["hi-IN"] = abs(href("hi", alt.hi));
   languages["x-default"] = languages["en-IN"] ?? languages["hi-IN"];
-  const url = abs(href(o.lang, o.path)), images = [{ url: abs(o.image ?? (await getSiteImage("shared-link", o.lang)).url) }], description = clip(o.description);
+  const url = abs(href(o.lang, o.path)), images = [{ url: ogImage(o.image ?? (await getSiteImage("shared-link", o.lang)).url), width: 1200, height: 630 }], description = clip(o.description);
   return {
     title: o.absolute ? { absolute: o.title } : o.title, description,
     alternates: { canonical: url, languages },

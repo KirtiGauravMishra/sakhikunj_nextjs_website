@@ -33,8 +33,9 @@ export function Price({ p, lang, big }: { p: Pick<Product, "price" | "mrp">; lan
   return <span className={`flex items-baseline gap-2 tabular-nums ${big ? "text-3xl" : "text-lg"}`}><span className="font-semibold">{inr(p.price)}</span>{p.mrp > p.price && <s className="text-[.72em] opacity-65">{inr(p.mrp)}</s>}</span>;
 }
 
+/** One from each list in turn, so that no single kunj fills the first row. */
+export const inTurn = <T,>(lists: T[][]) => Array.from({ length: Math.max(0, ...lists.map((l) => l.length)) }, (_, i) => lists.flatMap((l) => (i < l.length ? [l[i]] : []))).flat();
 /** What to show first on a short shelf: chosen pieces, then those with a photo. */
-export const FEW = 24;
 export const picks = (items: Product[]) => { const rank = (p: Product) => (p.featured ? 0 : 1) + (p.images.length ? 0 : 2); return [...items].sort((a, b) => rank(a) - rank(b)); };
 
 export function ProductCard({ p, lang, priority, sizes = "(max-width: 640px) 50vw, (max-width: 1100px) 33vw, 300px", big }: { p: Product; lang: Lang; priority?: boolean; sizes?: string; /** Fills the height it is given on wide screens. */ big?: boolean }) {
@@ -47,19 +48,21 @@ export function ProductCard({ p, lang, priority, sizes = "(max-width: 640px) 50v
             <Photo url={p.images[0]?.url} alt={p.images[0]?.alt || p.name} sizes={sizes} priority={priority} />
           </div>
           <div className={`flex flex-col gap-0.5 pt-4 ${big ? "" : "flex-1"}`}>
-            <h3 className={big ? "t-card" : "font-body! text-[1.12rem] leading-snug! font-semibold"}>{p.name}</h3>
+            <h3 className={big ? "t-card" : "t-name"}>{p.name}</h3>
             <p className="mb-1 text-[.98rem] leading-snug text-soft">{p.tagline}</p>
             <div className="mt-auto">{p.inStock ? <Price p={p} lang={lang} /> : <span className="text-soft">{t(lang).product.out}</span>}</div>
           </div>
         </Link>
       </Tilt>
-      <SaveButton slug={p.slug} lang={lang} className="absolute top-0 right-0" />
+      <SaveButton slug={p.slug} lang={lang} className="absolute -top-1 -right-1.5 sm:top-0 sm:right-0" />
     </article>
   );
 }
+/** The head of a section: its name, one line, and the way to see all of it. */
+export const Head = ({ title, sub, link }: { title: string; sub?: string; link?: [string, string] }) => <div className="mb-7 flex flex-wrap items-end justify-between gap-x-8 gap-y-3 md:mb-10"><div><h2 className="t-sec">{title}</h2>{sub && <p className="mt-1.5 max-w-xl text-lg text-soft">{sub}</p>}</div>{link && <Link href={link[0]} className="link inline-flex min-h-11 items-center">{link[1]}</Link>}</div>;
 /** A short shelf never leaves empty places: one or two pieces stand large, and an odd number gives the first piece a double place. */
 export function Shelf({ items, lang, eager, title, line: note }: { items: Product[]; lang: Lang; eager?: boolean; title?: string; line?: string }) {
-  const n = items.length, head = title && <div className="mb-8 md:mb-10"><h2 className="t-sec">{title}</h2>{note && <p className="mt-2 max-w-sm text-lg text-soft">{note}</p>}</div>;
+  const n = items.length, head = title && <div className="mb-8 md:mb-10"><h2 className="t-sec">{title}</h2>{note && <p className="mt-1.5 max-w-sm text-lg text-soft">{note}</p>}</div>;
   if (n <= 2) return (
     <div className="lg:grid lg:grid-cols-[1fr_2.1fr] lg:gap-14"><div className="lg:sticky lg:top-32 lg:self-start">{head}</div>
       <ul className={`grid gap-x-4 gap-y-10 md:gap-x-8 ${n === 2 ? "grid-cols-2" : "max-w-xl"}`}>{items.map((p) => <li key={p.slug} className="rise"><ProductCard p={p} lang={lang} priority={eager} sizes="(max-width: 768px) 50vw, 460px" /></li>)}</ul>

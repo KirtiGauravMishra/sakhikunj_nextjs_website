@@ -1,7 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
 import type { Scene } from "@/data/scenes";
-import { Cue, type Stop } from "./cue";
+import { Cue, type CueWords, type Stop } from "./cue";
 import { Poster } from "./poster";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
@@ -11,7 +11,7 @@ const KunjStage = dynamic(() => import("@/three/stage").then((m) => m.KunjStage)
  * Pins the 3D grove behind the home page's opening panels. The panels are ordinary server-rendered
  * HTML that scrolls over it; each one maps to one stop on the camera path.
  */
-export function Grove({ scenes, stops, cue, children }: { scenes: Scene[]; /** Where each stop leads to next, in order. */ stops: Stop[]; cue: { scroll: string; next: string }; children: ReactNode }) {
+export function Grove({ scenes, stops, cue, children }: { scenes: Scene[]; /** Where each stop leads to next, in order. */ stops: Stop[]; cue: CueWords; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null), scroll = useRef(0), [go, setGo] = useState(false), [ready, setReady] = useState(false), [at, setAt] = useState(0), [left, setLeft] = useState(false);
   useEffect(() => {
     const el = box.current!;
@@ -35,8 +35,7 @@ export function Grove({ scenes, stops, cue, children }: { scenes: Scene[]; /** W
         <Poster scene={scenes[0]} />
         {!ready && at > 0 && scenes[at] && <div key={at} className="absolute inset-0"><Poster scene={scenes[at]} lazy /></div>}
         {go && <div className={`absolute inset-0 transition-opacity duration-300 ${ready ? "" : "opacity-0"}`}><KunjStage scenes={scenes} scroll={scroll} onReady={() => setReady(true)} /></div>}
-        <div className="absolute inset-x-0 top-0 h-40 bg-[linear-gradient(180deg,rgb(8_26_27/.8),transparent)]" />
-        <div className="absolute inset-0 bg-[linear-gradient(0deg,rgb(6_22_23/.94),rgb(6_22_23/.72)_34%,rgb(6_22_23/.22)_58%,transparent_70%)] md:bg-[linear-gradient(0deg,rgb(6_22_23/.72),transparent_46%),linear-gradient(90deg,rgb(6_22_23/.78),rgb(6_22_23/.3)_38%,transparent_60%)]" />
+        <div className="absolute inset-x-0 bottom-0 h-36 bg-[linear-gradient(0deg,rgb(6_22_23/.6),transparent)]" />
       </div>
       <div className="relative -mt-[100svh]">{children}</div>
       <Cue stops={stops} at={at} off={left} {...cue} />

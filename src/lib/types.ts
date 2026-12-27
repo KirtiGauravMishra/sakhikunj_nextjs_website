@@ -32,3 +32,5 @@ export type Seva = Base & { by: "dhan" | "tan" | "man"; place: string; options: 
 export type Granth = Base & { author: string; language: string; productSlug: string | null; chapters: { number: number; title: string }[] };
 export type Chapter = { granth: { slug: string; name: string }; number: number; title: string; verses: { number: string; text: string; meaning: string }[]; previous: number | null; next: number | null };
 export type Request = { number: string; kind: "yatra" | "seva"; status: string; item: { slug: string; name: string }; optionName: string | null; amount: number | null; people: number | null; date: string | null; inNameOf: string | null; updates: { at: string; note: string; videoUrl: string | null }[]; createdAt: string };
+/** One line of the search index: type, name, second line, path, image, price in rupees, and words to match but not show. */
+export type Hit = { t: "piece" | "yatra" | "seva" | "granth" | "kunj" | "story"; n: string; s: string; p: string; i?: string; m?: number; k?: string };
