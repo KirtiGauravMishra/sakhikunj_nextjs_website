@@ -21,8 +21,8 @@ export function PickBhog({ items, scene, lang }: { items: Item[]; scene: Scene; 
     const b = box.current!, r = b.getBoundingClientRect(), f = from.getBoundingClientRect();
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     // The picture is cropped to fill the box, so find where the pot ends up.
-    const upright = innerWidth <= innerHeight && !!scene.tall, v: View = upright ? scene.tall! : scene.wide, w = Math.max(r.width, r.height * v.aspect), h = w / v.aspect;
-    const [px, py] = POT[upright ? "tall" : "wide"], x = r.width / 2 + (px - scene.wide.focus[0]) * w + (scene.wide.focus[0] - 0.5) * r.width, y = r.height * scene.wide.focus[1] + (py - scene.wide.focus[1]) * h;
+    const upright = innerWidth <= innerHeight && !!scene.tall, v: View = upright ? scene.tall! : scene.wide, W = r.width * 1.13, H = r.height * 1.13, w = Math.max(W, H * v.aspect), h = w / v.aspect;
+    const [px, py] = POT[upright ? "tall" : "wide"], x = W * scene.wide.focus[0] + (px - scene.wide.focus[0]) * w, y = H * scene.wide.focus[1] + (py - scene.wide.focus[1]) * h;
     const c = from.cloneNode(true) as HTMLElement, cx = f.left - r.left, cy = f.top - r.top;
     c.setAttribute("aria-hidden", "true");
     Object.assign(c.style, { position: "absolute", left: `${cx}px`, top: `${cy}px`, width: `${f.width}px`, height: `${f.height}px`, margin: "0", pointerEvents: "none", zIndex: "5" });

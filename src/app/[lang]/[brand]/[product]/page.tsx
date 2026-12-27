@@ -1,7 +1,8 @@
 import { notFound, permanentRedirect } from "next/navigation";
-import { line } from "@/brand/brand";
-import { Crumbs, Grid, Ld, Photo } from "@/components/bits";
+import { Crumbs, Shelf, Ld, Photo } from "@/components/bits";
 import { Buy } from "@/components/buy";
+import { Poster } from "@/components/poster";
+import { NextKunj } from "@/components/tiles";
 import { SaveButton } from "@/components/client";
 import { GranthPage, SevaPage, SubKunjPage, YatraPage, entriesOf, pathOf } from "@/components/places";
 import { href, LANGS, t, type Lang } from "@/i18n";
@@ -55,23 +56,26 @@ export default async function Inside({ params }: Props) {
 }
 
 async function ProductPage({ p, lang }: { p: Product; lang: Lang }) {
-  const d = t(lang), related = await getRelated(p, lang), l = line(p.subBrand.slug), sub = p.subKunj, trail: [string, string][] = [[p.subBrand.name, `/${p.subBrand.slug}`], ...(sub ? [[sub.name, `/${p.subBrand.slug}/${sub.slug}`] as [string, string]] : []), [p.name, productPath(p)]];
+  const d = t(lang), related = await getRelated(p, lang), place = await getScene(p.subBrand.slug), sub = p.subKunj, trail: [string, string][] = [[p.subBrand.name, `/${p.subBrand.slug}`], ...(sub ? [[sub.name, `/${p.subBrand.slug}/${sub.slug}`] as [string, string]] : []), [p.name, productPath(p)]];
   return (
     <>
-      <div className="grid pt-[4.5rem] lg:min-h-svh lg:grid-cols-[1.25fr_1fr]">
-        <div className="flex snap-x overflow-x-auto lg:sticky lg:top-[4.5rem] lg:h-[calc(100svh-4.5rem)]" style={{ background: `radial-gradient(70% 58% at 50% 56%, color-mix(in srgb, ${l.main} 60%, ${l.deep}), ${l.deep})` }}>
-          {(p.images.length ? p.images : [null]).map((im, i) => <div key={i} className="relative h-[60svh] w-full shrink-0 snap-center lg:h-full"><Photo url={im?.url} alt={im?.alt || p.name} sizes="(max-width: 1024px) 100vw, 56vw" priority={!i} /></div>)}
+      <div className="grid pt-[4.5rem] lg:grid-cols-[1.15fr_1fr]">
+        <div className="relative isolate overflow-hidden bg-tamal lg:sticky lg:top-[4.5rem] lg:h-[calc(100svh-4.5rem)]">
+          <div aria-hidden className="absolute -inset-8 -z-1 blur-md brightness-[.62]"><Poster scene={place} /></div>
+          <ul className="flex h-full snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]">{(p.images.length ? p.images : [null]).map((im, i) => <li key={i} className="flex w-full shrink-0 snap-center items-center justify-center px-9 pt-8 lg:pt-12"><div className="relative h-[54svh] w-full max-w-[34rem] self-end overflow-hidden rounded-t-[999px] bg-makhan lg:h-full"><Photo url={im?.url} alt={im?.alt || p.name} sizes="(max-width: 1024px) 90vw, 544px" priority={!i} /></div></li>)}</ul>
+          {p.images.length > 1 && <p aria-hidden className="absolute inset-x-0 bottom-4 flex justify-center gap-2">{p.images.map((_, i) => <span key={i} className="size-2 rounded-full bg-tamal/50" />)}</p>}
         </div>
-        <div className="px-5 py-10 sm:px-10 lg:px-14 lg:py-14">
+        <div className="px-5 py-10 sm:px-10 lg:px-16 lg:py-14">
           <Crumbs lang={lang} items={trail} />
-          <div className="mt-5 flex items-start justify-between gap-3"><h1 className="text-[clamp(2.3rem,4.2vw,3.7rem)]">{p.name}</h1><SaveButton slug={p.slug} lang={lang} /></div>
+          <div className="mt-6 flex items-start justify-between gap-3"><h1 className="text-[clamp(2.125rem,4vw,3.6rem)]">{p.name}</h1><SaveButton slug={p.slug} lang={lang} className="mt-1 shrink-0 border-[1.5px] border-ink/20" /></div>
           <p className="mt-2 mb-7 text-xl text-soft">{p.tagline}</p>
           <Buy p={p} lang={lang} />
-          <h2 className="mt-8 mb-2 text-2xl">{d.product.about}</h2><p className="max-w-prose text-lg">{p.description}</p>
-          {p.highlights.length > 0 && <><h2 className="mt-8 mb-2 text-2xl">{d.product.good}</h2><ul className="max-w-prose divide-y divide-ink/15">{p.highlights.map((h) => <li key={h} className="py-3">{h}</li>)}</ul></>}
+          <h2 className="t-card mt-9 mb-2">{d.product.about}</h2><p className="max-w-prose text-lg">{p.description}</p>
+          {p.highlights.length > 0 && <><h2 className="t-card mt-9 mb-1">{d.product.good}</h2><ul className="max-w-prose divide-y divide-ink/15">{p.highlights.map((h) => <li key={h} className="py-3">{h}</li>)}</ul></>}
         </div>
       </div>
-      {related.length > 0 && <section className="wrap py-24"><h2 className="mb-10 text-[clamp(2rem,3.6vw,3rem)]">{d.product.related}</h2><Grid items={related} lang={lang} /></section>}
+      {related.length > 0 && <section className="wrap sec"><Shelf items={related} lang={lang} title={d.product.related} /></section>}
+      <NextKunj kunj={p.subBrand} scene={place} lang={lang} label={d.product.home} />
       <Ld data={productLd(lang, p)} /><Ld data={crumbsLd(lang, [[d.crumbs, "/"], ...trail])} />
     </>
   );

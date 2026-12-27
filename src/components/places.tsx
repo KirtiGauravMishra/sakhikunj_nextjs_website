@@ -2,7 +2,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
-import { Crumbs, Grid, Ld, Photo } from "@/components/bits";
+import { Crumbs, Grid, Shelf, picks, Ld, Photo } from "@/components/bits";
+import { AskBar } from "./client";
+import { Petal } from "./petal";
+import { NextKunj, SubKunjs } from "./tiles";
 import { Poster } from "@/components/poster";
 import { LeadForm } from "@/components/client";
 import { RequestForm } from "@/components/request";
@@ -16,12 +19,12 @@ type Entry = Yatra | Seva | Granth;
 export const pathOf = (x: { slug: string; subBrand: { slug: string } }) => `/${x.subBrand.slug}/${x.slug}`;
 
 /** The opening of every page inside a kunj: its own picture, edge to edge. */
-export function Scene({ lang, trail, title, line, image, scene, children }: { lang: Lang; trail: [string, string][]; title: string; line: string; image?: string | null; scene: Place; children?: ReactNode }) {
+export function Scene({ lang, trail, title, line, image, scene, low, framed, children }: { lang: Lang; trail: [string, string][]; title: string; line: string; image?: string | null; scene: Place; /** Lists open lower, so the first of them is already in view. */ low?: boolean; /** The picture is a whole scene, not a photo. */ framed?: boolean; children?: ReactNode }) {
   return (
-    <section className="relative flex min-h-[68svh] items-end overflow-hidden bg-tamal text-white">
-      {image ? <Image src={image} alt="" fill priority sizes="100vw" className="object-cover" /> : <Poster scene={scene} />}
-      <div className="absolute inset-0 bg-[linear-gradient(0deg,rgb(8_26_27/.95),rgb(8_26_27/.35)_60%,rgb(8_26_27/.55))]" />
-      <div className="wrap relative pt-32 pb-14"><Crumbs lang={lang} items={trail} dark /><h1 className="mt-4 max-w-4xl text-[clamp(2.6rem,6vw,5rem)]">{title}</h1><p className="mt-2 max-w-2xl font-display text-2xl text-gaur">{line}</p>{children}</div>
+    <section data-dark data-hero className={`relative flex ${low ? "min-h-[56svh]" : "min-h-[78svh]"} items-end overflow-hidden bg-tamal text-white`}>
+      {image ? <Image src={image} alt="" fill priority sizes="100vw" className={`object-cover ${image.includes("/kunj/") || framed ? "framed" : ""}`} /> : <Poster scene={scene} />}
+      <div className="absolute inset-0 bg-[linear-gradient(0deg,rgb(6_22_23/.94),rgb(6_22_23/.5)_38%,rgb(6_22_23/.08)_70%)]" />
+      <div className="wrap relative pt-32 pb-14 md:pb-20"><Crumbs lang={lang} items={trail} dark /><h1 className="mt-4 t-page max-w-4xl">{title}</h1><p className="mt-2 max-w-2xl font-display text-2xl text-gaur">{line}</p>{children}</div>
     </section>
   );
 }
@@ -59,12 +62,12 @@ export async function SubKunjPage({ lang, kunj, inner }: { lang: Lang; kunj: Sub
   const [items, entries] = await Promise.all([getProducts(lang, { subBrand: kunj.slug, subKunj: inner.slug }), entriesOf(kunj, lang).then((l) => l.filter((x) => x.subKunj?.slug === inner.slug))]);
   return (
     <>
-      <Scene lang={lang} trail={trail} title={inner.name} line={inner.tagline} image={inner.imageUrl} scene={await getScene(`${kunj.slug}--${inner.slug}`, kunj.slug)} />
-      <div className="wrap space-y-20 py-20">
+      <Scene lang={lang} trail={trail} title={inner.name} line={inner.tagline} image={inner.imageUrl} framed scene={await getScene(`${kunj.slug}--${inner.slug}`, kunj.slug)} />
+      <div className="wrap sec space-y-24">
         {!entries.length && !items.length && <section className="grid gap-8 rounded-lg bg-tamal p-6 text-white sm:p-10 md:grid-cols-2"><p className="max-w-md font-display text-3xl">{d.hero.soon}</p><LeadForm lang={lang} source="newsletter" interest={`${kunj.slug}/${inner.slug}`} label={d.lead.notify} /></section>}
         {entries.length > 0 && <Entries items={entries} lang={lang} />}
-        {items.length > 0 && <section>{entries.length > 0 && <h2 className="mb-8 text-3xl">{d.granth.books}</h2>}<p className="mb-8 text-soft">{d.shop.count(items.length)}</p><Grid items={items} lang={lang} eager={entries.length ? 0 : 4} /></section>}
-        <nav aria-label={kunj.name}><h2 className="mb-6 text-3xl">{kunj.name}</h2><ul className="flex flex-wrap gap-x-8 gap-y-3 text-xl">{kunj.subKunjs.filter((x) => x.slug !== inner.slug).map((x) => <li key={x.slug}><Link href={href(lang, `/${kunj.slug}/${x.slug}`)} className="inline-block py-1.5 underline decoration-ink/30 underline-offset-8 hover:text-gulal">{x.name}</Link></li>)}</ul></nav>
+        {items.length > 0 && <Shelf items={picks(items)} lang={lang} title={entries.length ? d.granth.books : d.hero.now} line={d.shop.count(items.length)} eager={!entries.length} />}
+        <nav aria-label={kunj.name}><h2 className="t-sec mb-8">{kunj.name}</h2><SubKunjs kunj={kunj} lang={lang} skip={inner.slug} /></nav>
       </div>
       <Ld data={crumbsLd(lang, [[d.crumbs, "/"], ...trail])} />{items.length > 0 && <Ld data={listLd(lang, inner.name, items)} />}
     </>
@@ -72,8 +75,8 @@ export async function SubKunjPage({ lang, kunj, inner }: { lang: Lang; kunj: Sub
 }
 
 const trailOf = (x: Entry): [string, string][] => [[x.subBrand.name, `/${x.subBrand.slug}`], [x.name, pathOf(x)]];
-const List = ({ title, items }: { title: string; items: string[] }) => (items.length ? <section><h2 className="mb-3 text-2xl">{title}</h2><ul className="divide-y divide-ink/15">{items.map((x) => <li key={x} className="py-3">{x}</li>)}</ul></section> : null);
-const Aside = ({ title, note, children }: { title: string; note: string; children: ReactNode }) => <aside id="ask" className="self-start rounded-lg bg-tamal p-6 text-white sm:p-9 lg:sticky lg:top-28"><h2 className="text-3xl text-gaur">{title}</h2><p className="mt-2 mb-6">{note}</p>{children}</aside>;
+const List = ({ title, items }: { title: string; items: string[] }) => (items.length ? <section><h2 className="t-card mb-3">{title}</h2><ul className="divide-y divide-ink/15">{items.map((x) => <li key={x} className="py-3">{x}</li>)}</ul></section> : null);
+const Aside = ({ title, note, children }: { title: string; note: string; children: ReactNode }) => <aside id="ask" className="scroll-mt-24 self-start rounded-lg bg-tamal p-6 text-white sm:p-9 lg:sticky lg:top-28"><h2 className="text-3xl text-gaur">{title}</h2><p className="mt-2 mb-6">{note}</p>{children}</aside>;
 
 export async function YatraPage({ x, lang }: { x: Yatra; lang: Lang }) {
   const d = t(lang), y = d.yatra, place = await getScene(...placesOf(x));
@@ -82,15 +85,16 @@ export async function YatraPage({ x, lang }: { x: Yatra; lang: Lang }) {
       <Scene lang={lang} trail={trailOf(x)} title={x.name} line={x.tagline} image={x.images[0]?.url} scene={place}>
         <p className="mt-5 flex flex-wrap gap-x-7 gap-y-1 text-lg">{facts(x, lang).filter(Boolean).map((f) => <span key={f}>{f}</span>)}</p>
       </Scene>
-      <div className="wrap grid gap-14 py-20 lg:grid-cols-[1.35fr_1fr]">
+      <div className="wrap sec grid gap-14 lg:gap-20 lg:grid-cols-[1.35fr_1fr]">
         <div className="space-y-14">
           <div><p className="max-w-prose text-xl">{x.description}</p>{x.places.length > 0 && <p className="mt-5 max-w-prose font-display text-2xl text-gulal-deep">{x.places.join(", ")}</p>}</div>
-          {x.itinerary.length > 0 && <section><h2 className="mb-6 text-3xl">{y.plan}</h2><ol>{x.itinerary.map((s, i) => <li key={i} className="grid grid-cols-[4.5rem_1fr] border-t border-ink/15 py-5"><span className="pt-1 text-soft">{y.day(i + 1)}</span><div><h3 className="text-2xl">{s.title}</h3><p className="mt-1 max-w-prose text-lg">{s.text}</p></div></li>)}</ol></section>}
+          {x.itinerary.length > 0 && <section><h2 className="t-sec mb-8">{y.plan}</h2><ol className="path">{x.itinerary.map((s, i) => <li key={i}><Petal /><p className="font-semibold text-gulal">{y.day(i + 1)}</p><h3 className="t-card mt-0.5">{s.title}</h3><p className="mt-1.5 max-w-prose text-lg">{s.text}</p></li>)}</ol></section>}
           <div className="grid gap-10 sm:grid-cols-2"><List title={y.includes} items={x.includes} /><List title={y.excludes} items={x.excludes} /></div>
           <List title={y.know} items={x.goodToKnow} />
         </div>
-        <Aside title={y.ask2} note={y.note}><RequestForm kind="yatra" slug={x.slug} lang={lang} departures={x.departures} /></Aside>
+        <Aside title={y.ask2} note={y.note}><RequestForm kind="yatra" slug={x.slug} lang={lang} departures={x.departures} /></Aside><AskBar label={y.ask2} />
       </div>
+      <NextKunj kunj={x.subBrand} scene={await getScene(x.subBrand.slug)} lang={lang} label={d.hero.back} />
       <Ld data={crumbsLd(lang, [[d.crumbs, "/"], ...trailOf(x)])} /><Ld data={tripLd(lang, x, place.wide.og)} />
     </>
   );
@@ -101,15 +105,16 @@ export async function SevaPage({ x, lang }: { x: Seva; lang: Lang }) {
   return (
     <>
       <Scene lang={lang} trail={trailOf(x)} title={x.name} line={x.tagline} image={x.images[0]?.url} scene={place}><p className="mt-5 text-lg">{[s.by[x.by], x.place].filter(Boolean).join(", ")}</p></Scene>
-      <div className="wrap grid gap-14 py-20 lg:grid-cols-[1.35fr_1fr]">
+      <div className="wrap sec grid gap-14 lg:gap-20 lg:grid-cols-[1.35fr_1fr]">
         <div className="space-y-12">
           {x.need && <p className="rounded-lg bg-kamal/60 p-6 text-xl"><strong>{s.need}</strong> {x.need.note}</p>}
           <p className="max-w-prose text-xl">{x.description}</p>
-          {x.steps.length > 0 && <section><h2 className="mb-4 text-3xl">{s.how}</h2><ol className="divide-y divide-ink/15">{x.steps.map((a, i) => <li key={a} className="grid grid-cols-[2.5rem_1fr] py-4 text-lg"><span className="text-soft">{i + 1}</span>{a}</li>)}</ol></section>}
+          {x.steps.length > 0 && <section><h2 className="t-sec mb-8">{s.how}</h2><ol className="path">{x.steps.map((a) => <li key={a} className="text-lg"><Petal />{a}</li>)}</ol></section>}
           {x.videoPromise && <p className="max-w-prose text-lg">{s.videoNote}</p>}
         </div>
-        <Aside title={s.ask[x.by]} note={s.note}><RequestForm kind="seva" slug={x.slug} lang={lang} options={x.options} customFrom={x.customAmountFrom} by={x.by} /></Aside>
+        <Aside title={s.ask[x.by]} note={s.note}><RequestForm kind="seva" slug={x.slug} lang={lang} options={x.options} customFrom={x.customAmountFrom} by={x.by} /></Aside><AskBar label={s.ask[x.by]} />
       </div>
+      <NextKunj kunj={x.subBrand} scene={await getScene(x.subBrand.slug)} lang={lang} label={d.hero.back} />
       <Ld data={crumbsLd(lang, [[d.crumbs, "/"], ...trailOf(x)])} />
     </>
   );
@@ -120,14 +125,15 @@ export async function GranthPage({ x, lang }: { x: Granth; lang: Lang }) {
   return (
     <>
       <Scene lang={lang} trail={trailOf(x)} title={x.name} line={x.tagline} image={x.images[0]?.url} scene={place}><p className="mt-5 text-lg">{[x.author, x.language].filter(Boolean).join(", ")}</p></Scene>
-      <div className="wrap grid gap-14 py-20 lg:grid-cols-[1.5fr_1fr]">
+      <div className="wrap sec grid gap-14 lg:gap-20 lg:grid-cols-[1.5fr_1fr]">
         <div>
           <p className="max-w-prose text-xl">{x.description}</p>
-          <h2 className="mt-14 mb-4 text-3xl">{g.read}</h2>
+          <h2 className="t-sec mt-16 mb-6">{g.read}</h2>
           {x.chapters.length ? <ul>{x.chapters.map((c) => <li key={c.number} className="border-t border-ink/15"><Link className="block py-4 font-display text-2xl hover:text-gulal" href={href(lang, `${pathOf(x)}/${c.number}`)}>{g.chapter(c.number)}: {c.title}</Link></li>)}</ul> : <p className="text-lg text-soft">{g.soon}</p>}
         </div>
         {book && <div className="max-w-72"><Grid items={[book]} lang={lang} single /></div>}
       </div>
+      <NextKunj kunj={x.subBrand} scene={await getScene(x.subBrand.slug)} lang={lang} label={d.hero.back} />
       <Ld data={crumbsLd(lang, [[d.crumbs, "/"], ...trailOf(x)])} /><Ld data={bookLd(lang, x)} />
     </>
   );
@@ -139,7 +145,7 @@ export function ChapterPage({ x, c, lang }: { x: Granth; c: Chapter; lang: Lang 
   return (
     <article className="wrap max-w-4xl! pt-32 pb-24">
       <Crumbs lang={lang} items={trail} />
-      <h1 className="mt-5 text-[clamp(2.2rem,4.6vw,3.8rem)]">{c.title}</h1><p className="mt-2 text-xl text-soft">{x.name}, {g.chapter(c.number)}</p>
+      <h1 className="mt-5 t-page">{c.title}</h1><p className="mt-2 text-xl text-soft">{x.name}, {g.chapter(c.number)}</p>
       <ol className="mt-12">{c.verses.map((v) => <li key={v.number} id={v.number} className="border-t border-ink/15 py-12 text-center"><p lang="sa" className="font-display text-[clamp(1.6rem,3.2vw,2.5rem)] leading-[1.6] whitespace-pre-line text-gulal-deep">{v.text}</p><p className="mt-3 text-soft tabular-nums">{v.number}</p><p className="mx-auto mt-6 max-w-prose text-xl">{v.meaning}</p></li>)}</ol>
       <nav className="flex justify-between gap-6 border-t border-ink/15 pt-8 text-lg font-semibold text-gulal">{c.previous ? <Link href={href(lang, `${pathOf(x)}/${c.previous}`)}>{g.chapter(c.previous)}</Link> : <span />}{c.next && <Link href={href(lang, `${pathOf(x)}/${c.next}`)}>{g.chapter(c.next)}</Link>}</nav>
       <Ld data={crumbsLd(lang, [[d.crumbs, "/"], ...trail])} />

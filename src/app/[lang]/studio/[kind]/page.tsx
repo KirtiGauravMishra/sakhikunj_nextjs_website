@@ -13,5 +13,5 @@ export default async function StudioKind({ params }: Props) {
   const { lang, kind } = await params, k = KINDS[kind as Kind];
   if (!k) notFound();
   const d = t(lang).studio, all = (await getProducts(lang)).filter((p) => p.configurator === kind), product = all.find((p) => p.slug === k.prefer) ?? all[0] ?? null;
-  return <div className="wrap pt-24 pb-20"><Crumbs lang={lang} items={[[d.title, "/studio"], [d[k.key], `/studio/${kind}`]]} /><div className="mt-5"><Studio kind={kind as Kind} product={product} lang={lang} compact={<h1 className="text-[clamp(2.2rem,4vw,3.6rem)]">{d[k.key]}</h1>} /></div></div>;
+  return <div className="wrap pt-24 pb-20"><Crumbs lang={lang} items={[[d.title, "/studio"], [d[k.key], `/studio/${kind}`]]} /><div className="mt-5"><Studio kind={kind as Kind} product={product} lang={lang} compact={<h1 className="t-page">{d[k.key]}</h1>} /></div></div>;
 }

@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { notFound, permanentRedirect } from "next/navigation";
-import { Crumbs, Grid, Ld, StoryCard } from "@/components/bits";
+import { Crumbs, Ld, Shelf, StoryCard, storyScene } from "@/components/bits";
 import { href, LANGS, t, type Lang } from "@/i18n";
 import { getPost, getPosts } from "@/lib/api";
 import { articleLd, crumbsLd, seo } from "@/lib/seo";
@@ -22,16 +22,19 @@ export default async function Story({ params }: Props) {
   return (
     <>
       <article>
-        <header className="bg-tamal pt-28 text-white"><div className="wrap grid items-end gap-10 lg:grid-cols-[1.2fr_1fr]"><div className="pb-12 lg:pb-20"><Crumbs lang={lang} items={trail} dark /><h1 className="mt-6 text-[clamp(2.4rem,5vw,4.4rem)]">{p.title}</h1><p className="mt-4 max-w-xl text-xl">{p.excerpt}</p><p className="mt-5 text-gaur">{p.author}, <time dateTime={p.publishedAt}>{date}</time>, {d.blog.read(p.readingMinutes)}</p></div>
-          {p.cover && <div className="relative aspect-[4/3] overflow-hidden rounded-t-[999px]"><Image src={p.cover.url} alt={p.cover.alt} fill priority sizes="(max-width:1024px) 100vw, 45vw" className="object-cover" /></div>}</div></header>
+        <header data-dark data-hero className="relative flex min-h-[82svh] items-end overflow-hidden bg-tamal text-white">
+          <Image src={p.cover?.url ?? storyScene(p.slug)} alt={p.cover?.alt ?? ""} fill priority sizes="100vw" className={`object-cover ${p.cover ? "" : "framed"}`} />
+          <div className="absolute inset-0 bg-[linear-gradient(0deg,rgb(6_22_23/.95),rgb(6_22_23/.6)_42%,rgb(6_22_23/.1)_78%)]" />
+          <div className="wrap relative pt-32 pb-12 md:pb-20"><Crumbs lang={lang} items={trail} dark /><h1 className="t-page mt-5 max-w-4xl">{p.title}</h1><p className="mt-4 max-w-2xl text-xl">{p.excerpt}</p><p className="mt-5 text-gaur">{p.author}, <time dateTime={p.publishedAt}>{date}</time>, {d.blog.read(p.readingMinutes)}</p></div>
+        </header>
         <div className="wrap grid gap-10 py-16 lg:grid-cols-[15rem_minmax(0,44rem)] lg:gap-20">
           {p.toc.length > 1 ? <nav aria-label={d.blog.toc} className="lg:sticky lg:top-28 lg:self-start"><p className="mb-2 font-semibold">{d.blog.toc}</p><ol>{p.toc.filter((x) => x.level === 2).map((x) => <li key={x.id}><a className="block py-1.5 text-soft hover:text-gulal" href={`#${x.id}`}>{x.text}</a></li>)}</ol></nav> : <div />}
           {/* The API sanitises post HTML before it is stored. */}
           <div className="prose-kunj" dangerouslySetInnerHTML={{ __html: p.html }} />
         </div>
       </article>
-      {p.relatedProducts.length > 0 && <section className="wrap pb-20"><h2 className="mb-8 text-4xl">{d.blog.shop}</h2><Grid items={p.relatedProducts} lang={lang} /></section>}
-      {p.relatedPosts.length > 0 && <section className="wrap pb-24"><h2 className="mb-8 text-4xl">{d.blog.more}</h2><div className="grid gap-8 md:grid-cols-2">{p.relatedPosts.map((x) => <StoryCard key={x.id} p={x} lang={lang} />)}</div></section>}
+      {p.relatedProducts.length > 0 && <section className="wrap pb-24"><Shelf items={p.relatedProducts} lang={lang} title={d.blog.shop} /></section>}
+      {p.relatedPosts.length > 0 && <section className="wrap pb-24"><h2 className="t-sec mb-8">{d.blog.more}</h2><div className="grid gap-8 md:grid-cols-2">{p.relatedPosts.map((x) => <StoryCard key={x.id} p={x} lang={lang} />)}</div></section>}
       <Ld data={articleLd(lang, p)} /><Ld data={crumbsLd(lang, [[d.crumbs, "/"], ...trail])} />
     </>
   );

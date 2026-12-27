@@ -7,6 +7,8 @@ const atHome = hosts.some((h) => /^(localhost|127\.|192\.168\.|10\.)/.test(h.hos
 
 const config: NextConfig = {
   poweredByHeader: false,
+  // A second folder lets a new build be made while the old one is still being served.
+  distDir: process.env.DIST_DIR || ".next",
   devIndicators: false,
   turbopack: { root: __dirname },
   images: {

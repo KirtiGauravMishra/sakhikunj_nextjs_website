@@ -1,9 +1,6 @@
 "use client";
-import Link from "next/link";
-import Image from "next/image";
-import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { href, t, type Lang } from "@/i18n";
+import { t, type Lang } from "@/i18n";
 import { useReady, useStore } from "@/lib/store";
 
 export function Tilt({ children, className = "" }: { children: ReactNode; className?: string }) {
@@ -24,44 +21,6 @@ export function SaveButton({ slug, lang, className = "" }: { slug: string; lang:
   );
 }
 
-function BagLink({ lang }: { lang: Lang }) {
-  const ready = useReady(), n = useStore((s) => s.items.reduce((a, i) => a + i.quantity, 0));
-  return <Link href={href(lang, "/bag")} className="btn btn-gold min-h-11! px-4! py-1!">{t(lang).nav.bag}{ready && n > 0 && <span className="tabular-nums">{n}</span>}</Link>;
-}
-
-export function Header({ lang, brands }: { lang: Lang; brands: { slug: string; name: string }[] }) {
-  const d = t(lang).nav, path = usePathname(), [open, setOpen] = useState(false), [solid, setSolid] = useState(false), [alt, setAlt] = useState<string>();
-  const inner = path.replace(/^\/(en|hi)(?=\/|$)/, "") || "/", home = inner === "/" || brands.some((b) => inner === `/${b.slug}`);
-  useEffect(() => { const f = () => setSolid(scrollY > 40); f(); addEventListener("scroll", f, { passive: true }); return () => removeEventListener("scroll", f); }, []);
-  useEffect(() => {
-    setOpen(false);
-    // A story's address differs by language, so follow the page's own hreflang link.
-    const other = lang === "en" ? "hi-IN" : "en-IN", l = document.querySelector<HTMLLinkElement>(`link[rel=alternate][hreflang="${other}"]`);
-    const story = /^\/blog\/./.test(inner);
-    setAlt(l && story ? new URL(l.href).pathname : href(lang === "en" ? "hi" : "en", story ? "/blog" : inner));
-  }, [path, lang, inner]);
-  useEffect(() => { document.body.style.overflow = open ? "hidden" : ""; return () => { document.body.style.overflow = ""; }; }, [open]);
-  const links: [string, string][] = [["/shop", d.shop], ["/studio", d.studio], ["/blog", d.blog]];
-  return (
-    <header className={`fixed inset-x-0 top-0 z-50 text-white transition-colors duration-300 ${solid || open || !home ? "bg-tamal" : "bg-transparent"}`}>
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-10 focus:bg-gaur focus:px-4 focus:py-2 focus:text-ink">{d.skip}</a>
-      <div className="wrap flex h-[4.5rem] items-center gap-3 sm:gap-6">
-        <Link href={href(lang)} className="shrink-0"><Image src={lang === "hi" ? "/brand/hindi-gold.svg" : "/brand/english-gold.svg"} alt={lang === "hi" ? "सखी कुंज" : "Sakhi Kunj"} width={196} height={48} unoptimized priority className="h-10 w-auto sm:h-12" /></Link>
-        <nav className="ml-auto hidden items-center gap-7 text-[1.08rem] md:flex">{links.map(([p, n]) => <Link key={p} href={href(lang, p)} aria-current={inner.startsWith(p) ? "page" : undefined} className="py-2 decoration-gaur decoration-2 underline-offset-8 hover:underline aria-[current]:underline">{n}</Link>)}</nav>
-        <a href={alt ?? href(lang === "en" ? "hi" : "en")} hrefLang={lang === "en" ? "hi" : "en"} lang={lang === "en" ? "hi" : "en"} className="ml-auto py-2 md:ml-0">{d.other}</a>
-        <Link href={href(lang, "/saved")} className="hidden py-2 md:block">{d.saved}</Link>
-        <BagLink lang={lang} />
-        <button type="button" className="-mr-2 grid size-11 place-items-center md:hidden" aria-expanded={open} aria-label={open ? d.close : d.menu} onClick={() => setOpen(!open)}><svg width="26" height="26" viewBox="0 0 26 26" stroke="currentColor" strokeWidth="2" strokeLinecap="round">{open ? <path d="M6 6l14 14M20 6L6 20" /> : <path d="M4 9h18M4 17h18" />}</svg></button>
-      </div>
-      {open && (
-        <nav className="h-[calc(100dvh-4.5rem)] overflow-y-auto bg-tamal md:hidden"><ul className="wrap py-4 pb-16">
-          {[...links, ...brands.map((b) => [`/${b.slug}`, b.name] as [string, string]), ["/saved", d.saved] as [string, string], ["/track", d.track] as [string, string]].map(([p, n], i) => <li key={p}><Link href={href(lang, p)} className={`block py-2.5 ${i < 3 ? "font-display text-3xl" : "text-xl"} ${i === 3 ? "mt-4" : ""}`}>{n}</Link></li>)}
-        </ul></nav>
-      )}
-    </header>
-  );
-}
-
 export function LeadForm({ lang, source, interest, label, message }: { lang: Lang; source: string; interest?: string; label: string; message?: boolean }) {
   const d = t(lang).lead, [st, set] = useState<"" | "busy" | "ok" | "bad">("");
   async function send(e: FormEvent<HTMLFormElement>) {
@@ -79,4 +38,11 @@ export function LeadForm({ lang, source, interest, label, message }: { lang: Lan
       <div className="flex flex-wrap items-center gap-4 sm:col-span-2"><button className="btn btn-gold" disabled={st === "busy"}>{label}</button>{st === "bad" && <p role="alert">{d.bad}</p>}</div>
     </form>
   );
+}
+
+/** On phones the request form is far down the page, so a way to it stays in reach until it is in view. */
+export function AskBar({ label }: { label: string }) {
+  const [show, set] = useState(false);
+  useEffect(() => { const ask = document.getElementById("ask"); if (!ask) return; const read = () => set(scrollY > innerHeight * 0.4 && ask.getBoundingClientRect().top > innerHeight * 0.85); read(); addEventListener("scroll", read, { passive: true }); return () => removeEventListener("scroll", read); }, []);
+  return <div inert={!show} className={`buybar lg:hidden ${show ? "" : "translate-y-full"}`}><a href="#ask" className="btn btn-main w-full">{label}</a></div>;
 }

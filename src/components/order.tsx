@@ -6,6 +6,7 @@ import { href, inr, t, type Lang } from "@/i18n";
 import { useReady, useStore } from "@/lib/store";
 import type { Order, Product, Quote, Request } from "@/lib/types";
 import { Grid, Photo } from "./bits";
+import { Petal } from "./petal";
 
 function useQuote(lang: Lang) {
   const items = useStore((s) => s.items), ready = useReady(), [code, setCode] = useState(""), [q, setQ] = useState<Quote | null>(null), [bad, setBad] = useState(false), [n, again] = useState(0);
@@ -22,8 +23,10 @@ function Totals({ q, lang }: { q: Quote | Order; lang: Lang }) {
   const d = t(lang).bag;
   return <dl className="space-y-2 tabular-nums"><div className="flex justify-between"><dt>{d.subtotal}</dt><dd>{inr(q.subtotal)}</dd></div>{q.discount > 0 && <div className="flex justify-between text-gulal"><dt>{d.discount}</dt><dd>-{inr(q.discount)}</dd></div>}<div className="flex justify-between"><dt>{d.shipping}</dt><dd>{q.shipping ? inr(q.shipping) : d.free}</dd></div><div className="flex justify-between border-t border-ink/20 pt-3 text-2xl font-semibold"><dt>{d.total}</dt><dd>{inr(q.total)}</dd></div></dl>;
 }
-const Shell = ({ title, children }: { title: string; children: React.ReactNode }) => <div className="wrap min-h-[80svh] pt-32 pb-24"><h1 className="mb-10 text-[clamp(2.4rem,5vw,4.2rem)]">{title}</h1>{children}</div>;
-function Empty({ lang }: { lang: Lang }) { const d = t(lang).bag; return <><p className="mb-6 text-xl">{d.empty}</p><Link className="btn btn-main" href={href(lang, "/shop")}>{d.emptyCta}</Link></>; }
+const Shell = ({ title, children }: { title: string; children: React.ReactNode }) => <div className="wrap min-h-[80svh] pt-28 pb-28 md:pt-36"><h1 className="t-page mb-8 md:mb-12">{title}</h1>{children}</div>;
+/** Nothing to list: a quiet place in the grove with one way on. */
+function Empty({ lang, text, cta }: { lang: Lang; text?: string; cta?: string }) { const d = t(lang).bag; return <div className="scene-tile flex min-h-[26rem] items-end"><Image src="/kunj/pravesh/photo.webp" alt="" fill sizes="(max-width: 1360px) 100vw, 1320px" className="framed object-cover" /><div className="relative z-1 p-7 md:p-12"><p className="t-sec mb-6 max-w-xl font-display">{text ?? d.empty}</p><Link className="btn btn-gold" href={href(lang, "/shop")}>{cta ?? d.emptyCta}</Link></div></div>; }
+const Panel = ({ children }: { children: React.ReactNode }) => <aside className="self-start rounded-lg bg-white p-6 sm:p-8 lg:sticky lg:top-28">{children}</aside>;
 
 export function Bag({ lang }: { lang: Lang }) {
   const d = t(lang).bag, { items, ready, q, bad, setCode, retry } = useQuote(lang), qty = useStore((s) => s.qty);
@@ -37,18 +40,20 @@ export function Bag({ lang }: { lang: Lang }) {
           const l = q?.lines.find((x) => x.sku === it.sku); if (!l) return <li key={i} className="h-36 animate-pulse" />;
           return (
             <li key={i} className="flex gap-5 py-6">
-              <div className="relative h-32 w-26 shrink-0 overflow-hidden rounded-t-full rounded-b-sm bg-tamal"><Photo url={l.imageUrl} alt="" sizes="104px" /></div>
-              <div className="flex flex-1 flex-col"><h2 className="font-body! text-xl leading-snug! font-semibold">{l.name}</h2><p className="text-soft">{l.variantName}{it.customization ? `, ${d.custom}` : ""}</p>
+              <div className="relative h-34 w-27 shrink-0 overflow-hidden rounded-t-full rounded-b-sm bg-kamal/50 sm:h-44 sm:w-35"><Photo url={l.imageUrl} alt="" sizes="140px" /></div>
+              <div className="flex flex-1 flex-col"><h2 className="t-card">{l.name}</h2><p className="text-soft">{l.variantName}{it.customization ? `, ${d.custom}` : ""}</p>
                 <div className="mt-auto flex flex-wrap items-center gap-x-5"><div className="flex items-center rounded-full border border-ink/25"><button className="size-11 text-xl" aria-label={d.less} onClick={() => qty(i, it.quantity - 1)}>−</button><span className="w-6 text-center tabular-nums">{it.quantity}</span><button className="size-11 text-xl" aria-label={d.more} onClick={() => qty(i, it.quantity + 1)}>+</button></div><button className="py-2 text-soft underline underline-offset-4" onClick={() => qty(i, 0)}>{d.remove}</button></div></div>
               <p className="text-lg font-semibold tabular-nums">{inr(l.unitPrice * it.quantity)}</p>
             </li>);
         })}</ul>
-        <aside className="self-start lg:sticky lg:top-28">
+        <Panel>
           <form className="mb-6 flex items-end gap-2" onSubmit={(e: FormEvent<HTMLFormElement>) => { e.preventDefault(); setCode(String(new FormData(e.currentTarget).get("code") ?? "").trim()); }}><label className="flex-1"><span className="mb-1 block">{d.coupon}</span><input name="code" className="field uppercase" autoComplete="off" /></label><button className="btn btn-line">{d.apply}</button></form>
           {q?.coupon && <p role="status" className="mb-4">{q.coupon.message}</p>}
           {q && <Totals q={q} lang={lang} />}
-          <Link href={href(lang, "/checkout")} className="btn btn-main mt-7 w-full">{d.checkout}</Link>
-        </aside>
+          <Link href={href(lang, "/checkout")} className="btn btn-main mt-7 w-full max-lg:hidden!">{d.checkout}</Link>
+          <p className="mt-4 text-center text-soft">{t(lang).checkout.cod}</p>
+        </Panel>
+        {q && <div className="buybar lg:hidden"><span className="text-2xl font-semibold tabular-nums">{inr(q.total)}</span><Link href={href(lang, "/checkout")} className="btn btn-main flex-1">{d.checkout}</Link></div>}
       </div>
     </Shell>
   );
@@ -58,7 +63,7 @@ export function Checkout({ lang }: { lang: Lang }) {
   const d = t(lang).checkout, { items, ready, q, bad, retry } = useQuote(lang), clear = useStore((s) => s.clear), [st, set] = useState<"" | "busy" | "bad">(""), [order, setOrder] = useState<Order | null>(null);
   // One id per checkout: pressing twice, or retrying after a lost connection, never makes a second order.
   const [requestId] = useState(() => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : undefined));
-  if (order) return <Shell title={d.done}><p className="text-xl">{d.number}: <strong>{order.number}</strong></p><p className="mt-2 mb-8 text-lg">{d.keep}</p><Link className="btn btn-main" href={href(lang, "/track")}>{t(lang).nav.track}</Link></Shell>;
+  if (order) return <Shell title={d.done}><div className="scene-tile flex min-h-[26rem] items-end"><Image src="/kunj/shringar/photo.webp" alt="" fill sizes="(max-width: 1360px) 100vw, 1320px" className="framed object-cover" /><div className="relative z-1 p-7 md:p-12"><p className="text-lg">{d.number}</p><strong className="t-sec block font-display font-normal! text-gaur">{order.number}</strong><p className="mt-2 mb-7 max-w-md text-lg">{d.keep}</p><Link className="btn btn-gold" href={href(lang, "/track")}>{t(lang).nav.track}</Link></div></div></Shell>;
   if (!ready) return <Shell title={d.title}>{null}</Shell>;
   if (!items.length) return <Shell title={d.title}><Empty lang={lang} /></Shell>;
   async function place(e: FormEvent<HTMLFormElement>) {
@@ -73,22 +78,26 @@ export function Checkout({ lang }: { lang: Lang }) {
   return (
     <Shell title={d.title}>
       <form onSubmit={place} className="grid gap-12 lg:grid-cols-[1.5fr_1fr]">
-        <div className="grid content-start gap-4 sm:grid-cols-2">
-          {F({ n: "name", l: d.name, autoComplete: "name", required: true })}{F({ n: "phone", l: d.phone, type: "tel", autoComplete: "tel", pattern: "[+0-9 \\-]{10,15}", required: true })}
-          {F({ n: "email", l: d.email, type: "email", autoComplete: "email", c: "sm:col-span-2" })}{F({ n: "line1", l: d.line1, autoComplete: "address-line1", required: true, c: "sm:col-span-2" })}{F({ n: "line2", l: d.line2, autoComplete: "address-line2", c: "sm:col-span-2" })}
-          {F({ n: "city", l: d.city, autoComplete: "address-level2", required: true })}{F({ n: "state", l: d.state, autoComplete: "address-level1", required: true })}{F({ n: "pincode", l: d.pin, inputMode: "numeric", pattern: "[1-9][0-9]{5}", autoComplete: "postal-code", required: true })}{F({ n: "notes", l: d.notes })}
+        <div className="space-y-12">
+          <fieldset><legend className="t-card mb-5 font-display">{d.who}</legend><div className="grid gap-4 sm:grid-cols-2">{F({ n: "name", l: d.name, autoComplete: "name", required: true })}{F({ n: "phone", l: d.phone, type: "tel", inputMode: "tel", autoComplete: "tel", pattern: "[+0-9 \\-]{10,15}", required: true })}{F({ n: "email", l: d.email, type: "email", autoComplete: "email", c: "sm:col-span-2" })}</div></fieldset>
+          <fieldset><legend className="t-card mb-5 font-display">{d.where}</legend><div className="grid gap-4 sm:grid-cols-2">{F({ n: "pincode", l: d.pin, inputMode: "numeric", pattern: "[1-9][0-9]{5}", autoComplete: "postal-code", required: true })}{F({ n: "city", l: d.city, autoComplete: "address-level2", required: true })}{F({ n: "line1", l: d.line1, autoComplete: "address-line1", required: true, c: "sm:col-span-2" })}{F({ n: "line2", l: d.line2, autoComplete: "address-line2", c: "sm:col-span-2" })}{F({ n: "state", l: d.state, autoComplete: "address-level1", required: true })}{F({ n: "notes", l: d.notes })}</div></fieldset>
         </div>
-        <aside className="self-start">
+        <Panel>
+          <h2 className="t-card mb-5">{d.bag}</h2>
           {bad && <p role="alert" className="mb-4">{t(lang).bag.error} <button type="button" className="font-semibold text-gulal underline" onClick={retry}>{t(lang).bag.retry}</button></p>}
-          {q && <><ul className="mb-5 space-y-2">{q.lines.map((l, i) => <li key={i} className="flex justify-between gap-4"><span>{l.name}, {l.variantName} × {l.quantity}</span><span className="tabular-nums">{inr(l.lineTotal)}</span></li>)}</ul><Totals q={q} lang={lang} /></>}
+          {q && <><ul className="mb-6 space-y-4 border-b border-ink/15 pb-6">{q.lines.map((l, i) => <li key={i} className="flex items-center gap-4"><span className="relative h-18 w-14 shrink-0 overflow-hidden rounded-t-full rounded-b-sm bg-kamal/50"><Photo url={l.imageUrl} alt="" sizes="60px" /></span><span className="flex-1 leading-snug"><span className="block font-semibold">{l.name}</span><span className="text-soft">{l.variantName} × {l.quantity}</span></span><span className="tabular-nums">{inr(l.lineTotal)}</span></li>)}</ul><Totals q={q} lang={lang} /></>}
           <p className="mt-6">{q && !q.canCheckout ? d.closed : d.cod}</p>
           <button className="btn btn-main mt-4 w-full" disabled={!q?.canCheckout || st === "busy"}>{st === "busy" ? d.placing : d.place}</button>
           {st === "bad" && <p role="alert" className="mt-3">{d.failed}</p>}
-        </aside>
+        </Panel>
       </form>
     </Shell>
   );
 }
+
+const STEPS = ["placed", "confirmed", "packed", "shipped", "delivered"] as const;
+/** The steps an order still has to take. A cancelled or returned order has none. */
+const ahead = (seen: string[]) => { const last = seen[seen.length - 1]; return last === "cancelled" || last === "returned" ? [] : STEPS.slice(Math.max(...seen.map((x) => STEPS.indexOf(x as (typeof STEPS)[number]))) + 1); };
 
 export function Track({ lang }: { lang: Lang }) {
   const d = t(lang).track, [o, setO] = useState<Order | null>(null), [rq, setRq] = useState<Request | null>(null), [msg, setMsg] = useState("");
@@ -100,8 +109,8 @@ export function Track({ lang }: { lang: Lang }) {
   }
   return (
     <Shell title={d.title}>
-      <form onSubmit={find} className="grid max-w-2xl gap-4 sm:grid-cols-2"><label><span className="mb-1 block">{d.number}</span><input className="field" name="number" required placeholder="SK-26-… / YT-26-… / SV-26-…" /></label><label><span className="mb-1 block">{t(lang).checkout.phone}</span><input className="field" name="phone" type="tel" required /></label><button className="btn btn-main justify-self-start">{d.go}</button></form>
-      <div role="status" className="mt-8">{msg && <p className="text-lg">{msg}</p>}{o && <div className="max-w-2xl"><p className="text-2xl font-semibold">{o.number}</p><ol className="my-5 border-l-2 border-gulal pl-5">{o.timeline.map((s, i) => <li key={i} className="py-2"><strong>{d.status[s.status as keyof typeof d.status] ?? s.status}</strong>, {new Date(s.at).toLocaleString(lang === "hi" ? "hi-IN" : "en-IN", { dateStyle: "medium", timeStyle: "short" })}{s.note && <p className="text-soft">{s.note}</p>}</li>)}</ol><Totals q={o} lang={lang} /></div>}{rq && <div className="max-w-2xl"><p className="text-2xl font-semibold">{rq.item.name}</p><p className="mt-1 text-lg">{rq.number}, {d.status[rq.status as keyof typeof d.status] ?? rq.status}{rq.amount ? `, ${inr(rq.amount)}` : ""}</p><ol className="mt-6 space-y-6">{rq.updates.map((u, i) => <li key={i}><p className="text-soft">{new Date(u.at).toLocaleDateString(lang === "hi" ? "hi-IN" : "en-IN", { dateStyle: "medium" })}</p>{u.note && <p className="text-lg">{u.note}</p>}{u.videoUrl && <a className="font-semibold text-gulal underline underline-offset-4" href={u.videoUrl} target="_blank" rel="noopener noreferrer">{d.video}</a>}</li>)}</ol></div>}</div>
+      <div className="grid gap-12 lg:grid-cols-[1fr_1.2fr] lg:gap-20"><form onSubmit={find} className="grid content-start gap-4 self-start rounded-lg bg-white p-6 sm:p-8"><label><span className="mb-1 block">{d.number}</span><input className="field" name="number" required placeholder="SK-26-… / YT-26-… / SV-26-…" /></label><label><span className="mb-1 block">{t(lang).checkout.phone}</span><input className="field" name="phone" type="tel" required /></label><button className="btn btn-main justify-self-start">{d.go}</button></form>
+      <div role="status">{!msg && !o && !rq && <div className="scene-tile h-72 lg:h-[26rem]"><Image src="/kunj/divya-darshan/photo.webp" alt="" fill sizes="(max-width: 1024px) 100vw, 700px" className="framed object-cover" /></div>}{msg && <p className="text-lg">{msg}</p>}{o && <div className="max-w-2xl"><p className="text-2xl font-semibold">{o.number}</p><ol className="path my-8">{o.timeline.map((s, i) => <li key={i}><Petal /><p className="t-card font-display">{d.status[s.status as keyof typeof d.status] ?? s.status}</p><p className="text-soft">{new Date(s.at).toLocaleString(lang === "hi" ? "hi-IN" : "en-IN", { dateStyle: "medium", timeStyle: "short" })}</p>{s.note && <p>{s.note}</p>}</li>)}{ahead(o.timeline.map((s) => s.status)).map((s) => <li key={s}><Petal done={false} /><p className="t-card font-display text-soft">{d.status[s]}</p></li>)}</ol><div className="rounded-lg bg-white p-6 sm:p-8"><Totals q={o} lang={lang} /></div></div>}{rq && <div className="max-w-2xl"><p className="text-2xl font-semibold">{rq.item.name}</p><p className="mt-1 text-lg">{rq.number}, {d.status[rq.status as keyof typeof d.status] ?? rq.status}{rq.amount ? `, ${inr(rq.amount)}` : ""}</p><ol className="path mt-8">{rq.updates.map((u, i) => <li key={i}><Petal /><p className="text-soft">{new Date(u.at).toLocaleDateString(lang === "hi" ? "hi-IN" : "en-IN", { dateStyle: "medium" })}</p>{u.note && <p className="text-lg">{u.note}</p>}{u.videoUrl && <a className="font-semibold text-gulal underline underline-offset-4" href={u.videoUrl} target="_blank" rel="noopener noreferrer">{d.video}</a>}</li>)}</ol></div>}</div></div>
     </Shell>
   );
 }
@@ -110,5 +119,5 @@ export function Saved({ lang }: { lang: Lang }) {
   const ready = useReady(), saved = useStore((s) => s.saved), d = t(lang).saved, [found, setFound] = useState<Product[] | null>(null), first = useRef(saved);
   useEffect(() => { if (!ready) return; first.current = useStore.getState().saved; if (!first.current.length) return setFound([]); fetch(`/api/pieces?lang=${lang}&slugs=${first.current.join(",")}`).then((r) => (r.ok ? r.json() : [])).then(setFound).catch(() => setFound([])); }, [ready, lang]);
   const list = (found ?? []).filter((p) => saved.includes(p.slug));
-  return <Shell title={d.title}>{ready && found && (list.length ? <Grid items={list} lang={lang} /> : <><p className="mb-6 text-xl">{d.empty}</p><Link className="btn btn-main" href={href(lang, "/shop")}>{t(lang).home.all}</Link></>)}</Shell>;
+  return <Shell title={d.title}>{ready && found && (list.length ? <Grid items={list} lang={lang} /> : <Empty lang={lang} text={d.empty} cta={t(lang).home.all} />)}</Shell>;
 }

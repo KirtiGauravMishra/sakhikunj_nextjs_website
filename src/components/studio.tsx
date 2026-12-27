@@ -1,5 +1,6 @@
 "use client";
 import dynamic from "next/dynamic";
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { color, line } from "@/brand/brand";
@@ -37,12 +38,13 @@ export function Studio({ kind, product, lang, compact }: { kind: Kind; product: 
   useEffect(() => () => clearInterval(timer.current), []);
   const ready = () => { setLive(true); if (kind === "mala") string(); };
   const subject: Subject = kind === "mala" ? { type: "mala", spec: { bead: by(BEADS, m.bead), spacer: by(SPACERS, m.spacer), tassel: by(THREADS, m.tassel), count: m.count, bare: strung } } : kind === "poshak" ? { type: "poshak", spec: { cloth: by(THREADS, k.cloth), border: by(ZARI, k.zari), crown: k.crown } } : { type: "gift", spec: { box: by(BOXES, g.box), scents: g.scents.map((s) => by(SCENTS, s)) } };
-  const l = line(kind === "mala" ? "tulsi" : kind === "poshak" ? "shringar" : "sugandh");
+  const home = kind === "mala" ? "tulsi" : kind === "poshak" ? "shringar" : "sugandh", l = line(home);
   const design = kind === "mala" ? m : kind === "poshak" ? k : g;
   const touch = <T,>(f: (x: T) => void) => (x: T) => { f(x); setDone(false); };
   return (
     <div className="grid gap-8 lg:grid-cols-[1.35fr_1fr] lg:gap-14">
-      <div className="relative h-[58svh] min-h-96 overflow-hidden rounded-lg lg:h-[74svh]" style={{ background: `radial-gradient(70% 60% at 50% 55%, color-mix(in srgb, ${l.main} 50%, ${l.deep}), ${l.deep})` }}>
+      <div className="relative h-[58svh] min-h-96 overflow-hidden rounded-lg lg:h-[74svh]" style={{ background: l.deep }}>
+        <Image src={`/kunj/${home}/photo.webp`} alt="" fill sizes="(max-width: 1024px) 100vw, 60vw" className="scale-110 object-cover blur-[7px] brightness-75" /><div aria-hidden className="absolute inset-0 bg-[radial-gradient(55%_50%_at_50%_52%,rgb(255_240_208/.42),transparent)]" />
         <div className={`absolute inset-0 cursor-grab transition-opacity duration-700 active:cursor-grabbing ${live ? "" : "opacity-0"}`}><ProductStage subject={subject} onReady={ready} /></div>
         <p className="pointer-events-none absolute inset-x-0 bottom-4 text-center text-white/85">{pd.drag}</p>
       </div>
@@ -50,7 +52,7 @@ export function Studio({ kind, product, lang, compact }: { kind: Kind; product: 
         {compact}
         {kind === "mala" && <>
           <Swatches legend={d.bead} list={BEADS} value={m.bead} lang={lang} onChange={touch((bead) => setM({ ...m, bead }))} />
-          <fieldset><legend className="mb-2 font-semibold">{d.count}</legend><div className="flex gap-2">{([27, 54, 108] as const).map((n) => <label key={n} className={`cursor-pointer rounded-sm border-[1.5px] px-5 py-2.5 tabular-nums has-[:focus-visible]:outline-2 ${m.count === n ? "border-tamal bg-tamal text-white" : "border-ink/25 hover:border-ink"}`}><input type="radio" name="count" className="sr-only" checked={m.count === n} onChange={() => { setM({ ...m, count: n }); setDone(false); }} />{n}</label>)}</div></fieldset>
+          <fieldset><legend className="mb-2 font-semibold">{d.count}</legend><div className="flex gap-2">{([27, 54, 108] as const).map((n) => <label key={n} className={`cursor-pointer rounded-full border-[1.5px] px-6 py-2.5 tabular-nums has-[:focus-visible]:outline-2 ${m.count === n ? "border-tamal bg-tamal text-white" : "border-ink/25 hover:border-ink"}`}><input type="radio" name="count" className="sr-only" checked={m.count === n} onChange={() => { setM({ ...m, count: n }); setDone(false); }} />{n}</label>)}</div></fieldset>
           <Swatches legend={d.spacer} list={SPACERS} value={m.spacer} lang={lang} onChange={touch((spacer) => setM({ ...m, spacer }))} />
           <Swatches legend={d.tassel} list={THREADS} value={m.tassel} lang={lang} onChange={touch((tassel) => setM({ ...m, tassel }))} />
           <button type="button" onClick={string} className="self-start font-semibold text-gulal underline underline-offset-4">{d.string}</button>

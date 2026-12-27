@@ -1,0 +1,2 @@
+/** One step on a path: filled when it is behind you, an outline while it is still ahead. */
+export const Petal = ({ done = true }: { done?: boolean }) => <svg aria-hidden className="petal" viewBox="0 0 32 32" fill={done ? "var(--sk-gulal)" : "var(--sk-makhan)"} stroke="var(--sk-gulal)" strokeWidth="1.6"><path d="M16 3c6 5 8.5 9.5 8.5 14.5A8.5 8.5 0 0 1 16 28a8.5 8.5 0 0 1-8.5-10.5C7.5 12.5 10 8 16 3Z" /></svg>;

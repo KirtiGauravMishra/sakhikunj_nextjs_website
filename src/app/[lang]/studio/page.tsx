@@ -1,9 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
-import { line } from "@/brand/brand";
 import { Tilt } from "@/components/client";
+import { Scene } from "@/components/places";
 import { href, t, type Lang } from "@/i18n";
-import { getSiteImage } from "@/lib/api";
+import { getScene, getSiteImage } from "@/lib/api";
 import { seo } from "@/lib/seo";
 type Props = { params: Promise<{ lang: Lang }> };
 export async function generateMetadata({ params }: Props) { const { lang } = await params, d = t(lang).studio; return seo({ lang, path: "/studio", title: d.title, description: d.desc }); }
@@ -12,9 +12,11 @@ export default async function StudioHome({ params }: Props) {
   const cards = [["mala", s.mala, s.malaSub, "tulsi"], ["poshak", s.poshak, s.poshakSub, "shringar"], ["gift-set", s.gift, s.giftSub, "sugandh"]] as const;
   const pictures = await Promise.all(cards.map(([k]) => getSiteImage(`studio-${k}`, lang)));
   return (
-    <div className="wrap pt-32 pb-28">
-      <h1 className="max-w-3xl text-[clamp(2.6rem,6vw,4.8rem)]">{d.home.studio}</h1><p className="mt-4 mb-12 max-w-xl text-xl text-soft">{d.home.studioSub}</p>
-      <div className="grid gap-6 md:grid-cols-3">{cards.map(([k, n, sub, l], i) => <Tilt key={k}><Link href={href(lang, `/studio/${k}`)} className="block overflow-hidden rounded-lg text-white" style={{ background: `radial-gradient(80% 56% at 50% 42%, color-mix(in srgb, ${line(l).main} 52%, ${line(l).deep}), ${line(l).deep})` }}><div className="relative aspect-[4/5]"><Image src={pictures[i].url} alt={pictures[i].alt} fill sizes="(max-width:768px) 100vw, 400px" className="lift object-contain p-[10%]" /></div><div className="px-7 pb-8"><h2 className="text-3xl">{n}</h2><p className="mt-1 text-lg">{sub}</p></div></Link></Tilt>)}</div>
-    </div>
+    <>
+      <Scene low lang={lang} trail={[[s.title, "/studio"]]} title={d.home.studio} line={d.home.studioSub} scene={await getScene("shringar")} />
+      <div className="wrap sec">
+      <div className="grid gap-6 md:grid-cols-3">{cards.map(([k, n, sub, l], i) => <Tilt key={k}><Link href={href(lang, `/studio/${k}`)} className="scene-tile h-[30rem] lg:h-[36rem]"><Image src={`/kunj/${l}/photo.webp`} alt="" fill sizes="(max-width:768px) 100vw, 430px" className="framed object-cover blur-[5px]" /><Image src={pictures[i].url} alt={pictures[i].alt} fill sizes="(max-width:768px) 100vw, 430px" className="object-contain px-[12%] pt-[8%] pb-32" /><span className="absolute inset-x-0 bottom-0 z-1 p-7"><h2 className="t-sec">{n}</h2><span className="mt-1 block text-lg">{sub}</span></span></Link></Tilt>)}</div>
+      </div>
+    </>
   );
 }
