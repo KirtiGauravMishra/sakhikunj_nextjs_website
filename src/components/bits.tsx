@@ -23,7 +23,8 @@ export function Crumbs({ lang, items, dark }: { lang: Lang; items: [string, stri
 
 /** The photo of a piece, or the brand's flower where no photo exists yet. */
 export function Photo({ url, alt, sizes, priority }: { url?: string | null; alt: string; sizes: string; priority?: boolean }) {
-  return url ? <Image src={url} alt={alt} fill sizes={sizes} priority={priority} className="lift object-cover" /> : <span className="absolute inset-0 grid place-items-center"><Image src="/brand/symbol-gold.svg" alt="" width={120} height={120} unoptimized className="w-2/5 opacity-75" /></span>;
+  // The symbol stays behind the photo, so a slow connection never shows an empty card.
+  return <><span className="absolute inset-0 grid place-items-center"><Image src="/brand/symbol-gold.svg" alt="" width={120} height={120} unoptimized className="w-2/5 opacity-75" /></span>{url && <Image src={url} alt={alt} fill sizes={sizes} priority={priority} className="lift object-cover" />}</>;
 }
 
 export function Price({ p, lang, big }: { p: Pick<Product, "price" | "mrp">; lang: Lang; big?: boolean }) {
@@ -32,6 +33,7 @@ export function Price({ p, lang, big }: { p: Pick<Product, "price" | "mrp">; lan
 }
 
 /** What to show first on a short shelf: chosen pieces, then those with a photo. */
+export const FEW = 24;
 export const picks = (items: Product[]) => { const rank = (p: Product) => (p.featured ? 0 : 1) + (p.images.length ? 0 : 2); return [...items].sort((a, b) => rank(a) - rank(b)); };
 
 export function ProductCard({ p, lang, priority }: { p: Product; lang: Lang; priority?: boolean }) {

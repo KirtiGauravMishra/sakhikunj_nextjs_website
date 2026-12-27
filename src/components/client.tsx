@@ -45,7 +45,7 @@ export function Header({ lang, brands }: { lang: Lang; brands: { slug: string; n
   return (
     <header className={`fixed inset-x-0 top-0 z-50 text-white transition-colors duration-300 ${solid || open || !home ? "bg-tamal" : "bg-transparent"}`}>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-10 focus:bg-gaur focus:px-4 focus:py-2 focus:text-ink">{d.skip}</a>
-      <div className="wrap flex h-[4.5rem] items-center gap-6">
+      <div className="wrap flex h-[4.5rem] items-center gap-3 sm:gap-6">
         <Link href={href(lang)} className="shrink-0"><Image src={lang === "hi" ? "/brand/hindi-gold.svg" : "/brand/english-gold.svg"} alt={lang === "hi" ? "सखी कुंज" : "Sakhi Kunj"} width={196} height={48} unoptimized priority className="h-10 w-auto sm:h-12" /></Link>
         <nav className="ml-auto hidden items-center gap-7 text-[1.08rem] md:flex">{links.map(([p, n]) => <Link key={p} href={href(lang, p)} aria-current={inner.startsWith(p) ? "page" : undefined} className="py-2 decoration-gaur decoration-2 underline-offset-8 hover:underline aria-[current]:underline">{n}</Link>)}</nav>
         <a href={alt ?? href(lang === "en" ? "hi" : "en")} hrefLang={lang === "en" ? "hi" : "en"} lang={lang === "en" ? "hi" : "en"} className="ml-auto py-2 md:ml-0">{d.other}</a>

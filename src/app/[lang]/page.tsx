@@ -22,8 +22,8 @@ export default async function Home({ params }: Props) {
   const rows = brands.map((b) => featured.filter((p) => p.subBrand.slug === b.slug)), picks = [0, 1, 2].flatMap((i) => rows.flatMap((r) => r[i] ?? [])).slice(0, 8);
   return (
     <>
-      <Grove scenes={scenes}>
-        <section data-stop className="flex min-h-svh items-end pb-[9svh] md:items-center md:pb-0">
+      <Grove scenes={scenes} stops={[...brands.map((b) => ({ id: b.slug, name: b.name })), { id: "picks", name: d.home.picks }]} cue={d.cue}>
+        <section data-stop className="flex min-h-svh items-end pb-32 md:items-center md:pb-0">
           <div className="wrap"><div className="max-w-xl">
             <h1 className="text-[clamp(3.6rem,9.5vw,8rem)] leading-none! text-gaur">{d.hero.h1}</h1>
             <p className="mt-4 font-display text-[clamp(1.6rem,3vw,2.5rem)] leading-tight">{d.hero.line}</p>
@@ -32,7 +32,7 @@ export default async function Home({ params }: Props) {
           </div></div>
         </section>
         {brands.map((b) => (
-          <section key={b.slug} id={b.slug} data-stop className="flex min-h-[115svh] items-end pb-[16svh] md:items-center md:pb-0">
+          <section key={b.slug} id={b.slug} data-stop className="flex min-h-[115svh] items-end pb-[calc(15svh+7rem)] md:items-center md:pb-0">
             <div className="wrap"><div className="max-w-md">
               <span aria-hidden className="mb-4 block h-1.5 w-16 rounded-full" style={{ background: line(b.slug).main }} />
               <h2 className="text-[clamp(2.9rem,6vw,5.2rem)]">{b.name}</h2>
@@ -44,7 +44,7 @@ export default async function Home({ params }: Props) {
         ))}
       </Grove>
 
-      <section className="wrap py-24 md:py-32">
+      <section id="picks" className="wrap py-24 md:py-32">
         <div className="mb-12 flex flex-wrap items-end justify-between gap-4"><div><h2 className="text-[clamp(2.2rem,4.6vw,3.8rem)]">{d.home.picks}</h2><p className="mt-2 text-lg text-soft">{d.home.picksSub}</p></div><Link href={href(lang, "/shop")} className="font-semibold text-gulal underline underline-offset-4">{d.home.all}</Link></div>
         <Grid items={picks} lang={lang} />
       </section>

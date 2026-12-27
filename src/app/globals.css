@@ -76,3 +76,6 @@
 .prose-kunj th, .prose-kunj td { text-align: left; padding: .6rem .5rem; border-bottom: 1px solid color-mix(in srgb, var(--sk-ink) 14%, transparent); }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+
+@keyframes cue { 0%, 100% { translate: 0 -3px; } 50% { translate: 0 4px; } }
+.cue { animation: cue 1.5s ease-in-out infinite; }

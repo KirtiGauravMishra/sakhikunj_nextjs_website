@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { line } from "@/brand/brand";
@@ -20,13 +21,13 @@ export default async function Kunj({ params }: Props) {
   if (!b) notFound();
   const d = t(lang), items = await getProducts(lang, { subBrand: b.slug }), l = line(b.slug), trail: [string, string][] = [[b.name, `/${b.slug}`]], kind = STUDIO[b.slug];
   const entries = await entriesOf(b, lang), rows = b.subKunjs.map((s) => ({ ...s, items: items.filter((p) => p.subKunj?.slug === s.slug), entries: entries.filter((x) => x.subKunj?.slug === s.slug) }));
-  const scene = await getScene(b.slug);
+  const scene = await getScene(b.slug), few = items.length > 0 && items.length <= 12;
   // In the bhog kunj the first pieces with a photo hang in the mango tree.
   const hanging = b.slug === "satvik-bhog" ? picks(items).filter((p) => p.images.length && p.inStock && !p.configurator).slice(0, 6).map((p) => { const v = p.variants.find((x) => x.inStock)!; return { slug: p.slug, name: p.name, price: v.price, sku: v.sku, image: p.images[0].url }; }) : [];
   return (
     <>
-      <Grove scenes={[scene]}>
-        <section data-stop className="flex min-h-svh items-end pt-28 pb-[9svh] md:items-center md:pb-0">
+      <Grove scenes={[scene]} stops={[hanging.length > 0 ? { id: "pick", name: d.pick.title } : { id: "inside", name: d.hero.inside }]} cue={d.cue}>
+        <section data-stop className="flex min-h-svh items-end pt-28 pb-32 md:items-center md:pb-0">
           <div className="wrap"><div className="max-w-xl">
             <Crumbs lang={lang} items={trail} dark />
             <h1 className="mt-4 text-[clamp(3.2rem,7.5vw,6.4rem)]">{b.name}</h1>
@@ -36,22 +37,27 @@ export default async function Kunj({ params }: Props) {
           </div></div>
         </section>
       </Grove>
-      {hanging.length > 2 && <PickBhog items={hanging} scene={scene} lang={lang} />}
-      <section className="wrap py-20 md:py-28">
+      {hanging.length > 0 && <PickBhog items={hanging} scene={scene} lang={lang} />}
+      <section id="inside" className="wrap py-20 md:py-28">
         <h2 className="text-[clamp(2.2rem,4.6vw,3.8rem)]">{d.hero.inside}</h2>
-        <ul className="mt-8 grid gap-x-10 md:grid-cols-2">
-          {rows.map((s) => {
-            const body = <><span aria-hidden className="mt-3 size-3 shrink-0 rotate-45 rounded-[1px_60%]" style={{ background: l.main, boxShadow: `0 0 0 1px ${l.deep}` }} /><span><span className="block font-display text-2xl">{s.name}</span><span className="text-soft">{s.tagline}</span></span></>;
-            return <li key={s.slug} className="border-t border-ink/15">{s.items.length + s.entries.length ? <Link href={href(lang, `/${b.slug}/${s.slug}`)} className="flex gap-4 py-5 hover:text-gulal">{body}</Link> : <div className="flex gap-4 py-5">{body}</div>}</li>;
-          })}
+        <ul className="mt-8 grid gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3 lg:gap-x-7">
+          {b.subKunjs.map((s) => (
+            <li key={s.slug} className="rise">
+              <Link href={href(lang, `/${b.slug}/${s.slug}`)} className="group block">
+                <div className="relative aspect-[16/9] overflow-hidden rounded-md" style={{ background: l.deep }}>{s.imageUrl && <Image src={s.imageUrl} alt="" fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px" className="object-cover transition-transform duration-700 group-hover:scale-105" />}</div>
+                <h3 className="mt-3 text-2xl group-hover:text-gulal">{s.name}</h3><p className="text-soft">{s.tagline}</p>
+              </Link>
+            </li>
+          ))}
         </ul>
       </section>
       <div className="wrap space-y-24 pb-24">
-        {rows.map((s) => s.items.length + s.entries.length > 0 && (
+        {few && <section><h2 className="mb-8 text-[clamp(2.2rem,4.6vw,3.8rem)]">{d.hero.now}</h2><Grid items={picks(items)} lang={lang} /></section>}
+        {rows.map((s) => (few ? 0 : s.items.length) + s.entries.length > 0 && (
           <section key={s.slug}>
-            <div className="mb-8 flex flex-wrap items-end justify-between gap-4"><div><h2 className="text-[clamp(2rem,3.6vw,3rem)]">{s.name}</h2><p className="mt-1 text-lg text-soft">{s.tagline}</p></div>{s.items.length > 4 && <Link href={href(lang, `/${b.slug}/${s.slug}`)} className="font-semibold text-gulal underline underline-offset-4">{d.shop.seeAll(s.items.length)}<span className="sr-only">: {s.name}</span></Link>}</div>
+            <div className="mb-8 flex flex-wrap items-end justify-between gap-4"><div><h2 className="text-[clamp(2rem,3.6vw,3rem)]">{s.name}</h2><p className="mt-1 text-lg text-soft">{s.tagline}</p></div>{!few && s.items.length > 4 && <Link href={href(lang, `/${b.slug}/${s.slug}`)} className="font-semibold text-gulal underline underline-offset-4">{d.shop.seeAll(s.items.length)}<span className="sr-only">: {s.name}</span></Link>}</div>
             {s.entries.length > 0 && <Entries items={s.entries} lang={lang} />}
-            {s.items.length > 0 && <div className={s.entries.length ? "pt-12" : ""}><Grid items={picks(s.items).slice(0, 4)} lang={lang} /></div>}
+            {!few && s.items.length > 0 && <div className={s.entries.length ? "pt-12" : ""}><Grid items={picks(s.items).slice(0, 4)} lang={lang} /></div>}
           </section>
         ))}
       </div>

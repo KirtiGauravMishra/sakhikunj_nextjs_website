@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { Crumbs, Grid, Ld, Photo } from "@/components/bits";
 import { Poster } from "@/components/poster";
+import { LeadForm } from "@/components/client";
 import { RequestForm } from "@/components/request";
 import type { Scene as Place } from "@/data/scenes";
 import { href, inr, t, type Lang } from "@/i18n";
@@ -60,8 +61,10 @@ export async function SubKunjPage({ lang, kunj, inner }: { lang: Lang; kunj: Sub
     <>
       <Scene lang={lang} trail={trail} title={inner.name} line={inner.tagline} image={inner.imageUrl} scene={await getScene(`${kunj.slug}--${inner.slug}`, kunj.slug)} />
       <div className="wrap space-y-20 py-20">
+        {!entries.length && !items.length && <section className="grid gap-8 rounded-lg bg-tamal p-6 text-white sm:p-10 md:grid-cols-2"><p className="max-w-md font-display text-3xl">{d.hero.soon}</p><LeadForm lang={lang} source="newsletter" interest={`${kunj.slug}/${inner.slug}`} label={d.lead.notify} /></section>}
         {entries.length > 0 && <Entries items={entries} lang={lang} />}
         {items.length > 0 && <section>{entries.length > 0 && <h2 className="mb-8 text-3xl">{d.granth.books}</h2>}<p className="mb-8 text-soft">{d.shop.count(items.length)}</p><Grid items={items} lang={lang} eager={entries.length ? 0 : 4} /></section>}
+        <nav aria-label={kunj.name}><h2 className="mb-6 text-3xl">{kunj.name}</h2><ul className="flex flex-wrap gap-x-8 gap-y-3 text-xl">{kunj.subKunjs.filter((x) => x.slug !== inner.slug).map((x) => <li key={x.slug}><Link href={href(lang, `/${kunj.slug}/${x.slug}`)} className="inline-block py-1.5 underline decoration-ink/30 underline-offset-8 hover:text-gulal">{x.name}</Link></li>)}</ul></nav>
       </div>
       <Ld data={crumbsLd(lang, [[d.crumbs, "/"], ...trail])} />{items.length > 0 && <Ld data={listLd(lang, inner.name, items)} />}
     </>

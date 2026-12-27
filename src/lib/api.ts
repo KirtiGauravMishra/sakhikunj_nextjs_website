@@ -9,12 +9,23 @@ import type { CartItem, Chapter, Granth, Post, PostCard, Product, Quote, Seva, S
 const API = process.env.API_URL;
 export const usingSamples = !API;
 
-/** Returns null for 404. Any other failure throws, so ISR keeps serving the last good page. */
+/** The last good answer to each question, kept so that pages stay up while the API is away. */
+const lastGood = new Map<string, unknown>();
+/** Returns null for 404. When the API does not answer, gives its last good answer; with none, throws, and the calm error page shows. */
 async function get<T>(path: string, lang: Lang, tags: string[]): Promise<T | null> {
-  const res = await fetch(`${API}${path}${path.includes("?") ? "&" : "?"}lang=${lang}`, { next: { revalidate: 3600, tags } });
-  if (res.status === 404) return null;
-  if (!res.ok) throw new Error(`API ${res.status} for ${path}`);
-  return res.json();
+  const url = `${API}${path}${path.includes("?") ? "&" : "?"}lang=${lang}`;
+  try {
+    const res = await fetch(url, { next: { revalidate: 3600, tags } });
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`API ${res.status} for ${path}`);
+    const data = await res.json() as T;
+    if (lastGood.size > 3000) lastGood.clear();
+    lastGood.set(url, data);
+    return data;
+  } catch (e) {
+    if (lastGood.has(url)) { console.warn(`API away, showing the last good answer for ${path}`); return lastGood.get(url) as T; }
+    throw e;
+  }
 }
 
 /** Reads every page of a list, or stops at `max`. */
@@ -113,8 +124,19 @@ export async function getPosts(g: Lang, limit = 50): Promise<PostCard[]> {
   if (API) return (await get<{ items: PostCard[] }>(`/blog/posts?limit=${limit}`, g, ["blog"]))?.items ?? [];
   return POSTS.map((p) => cardOf(p, g)).slice(0, limit);
 }
+/** A story may name a piece that is hidden for now: its words stay, the link goes. */
+async function withoutDeadLinks(html: string, g: Lang) {
+  const links = [...new Set([...html.matchAll(/<a [^>]*href="((?:\/hi)?\/([a-z0-9-]+)\/([a-z0-9-]+))\/?"/g)].map((m) => m[1]))], brands = await getSubBrands(g);
+  for (const link of links) {
+    const [brand, slug] = link.replace(/^\/hi\//, "/").slice(1).split("/"), kunj = brands.find((b) => b.slug === brand);
+    if (!kunj || kunj.subKunjs.some((s) => s.slug === slug)) continue;
+    const found = await getProduct(slug, g) ?? (kunj.kind === "yatra" ? await getYatra(slug, g) : kunj.kind === "seva" ? await getSeva(slug, g) : kunj.kind === "granth" ? await getGranth(slug, g) : null);
+    if (!found) html = html.replace(new RegExp(`<a [^>]*href="${link}/?"[^>]*>(.*?)</a>`, "gs"), "$1");
+  }
+  return html;
+}
 export async function getPost(slug: string, g: Lang): Promise<Post | null> {
-  if (API) return get<Post>(`/blog/posts/${encodeURIComponent(slug)}`, g, ["blog", `post:${slug}`]);
+  if (API) { const p = await get<Post>(`/blog/posts/${encodeURIComponent(slug)}`, g, ["blog", `post:${slug}`]); return p && { ...p, html: await withoutDeadLinks(p.html, g) }; }
   const p = POSTS.find((x) => x[g].slug === slug);
   if (!p) return null;
   const toc = [...p[g].html.matchAll(/<h2 id="([^"]+)">(.*?)<\/h2>/g)].map((m) => ({ id: m[1], text: m[2], level: 2 }));

@@ -18,8 +18,8 @@ async function find(brand: string, slug: string, lang: Lang) {
   if (!kunj) return null;
   const inner = kunj.subKunjs.find((s) => s.slug === slug);
   if (inner) {
-    const [items, entries] = await Promise.all([getProducts(lang, { subBrand: brand, subKunj: slug }), entriesOf(kunj, lang)]);
-    return items.length || entries.some((x) => x.subKunj?.slug === slug) ? { is: "sub" as const, kunj, inner } : null;
+    const [items, entries] = await Promise.all([getProducts(lang, { subBrand: brand, subKunj: slug, limit: 1 }), entriesOf(kunj, lang)]);
+    return { is: "sub" as const, kunj, inner, empty: !items.length && !entries.some((x) => x.subKunj?.slug === slug) };
   }
   if (kunj.kind === "yatra") { const x = await getYatra(slug, lang); if (x) return { is: "yatra" as const, x }; }
   if (kunj.kind === "seva") { const x = await getSeva(slug, lang); if (x) return { is: "seva" as const, x }; }
@@ -38,7 +38,7 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: Props) {
   const { lang, brand, product } = await params, f = await find(brand, decodeURIComponent(product), lang);
   if (!f) return {};
-  if (f.is === "sub") return seo({ lang, path: `/${brand}/${product}`, title: `${f.inner.name}: ${f.inner.tagline}`, description: `${f.inner.tagline}. ${f.kunj.story}`, image: (await getScene(`${brand}--${product}`, brand)).wide.og });
+  if (f.is === "sub") return seo({ lang, path: `/${brand}/${product}`, title: `${f.inner.name}: ${f.inner.tagline}`, description: `${f.inner.tagline}. ${f.kunj.story}`, noindex: f.empty, image: (await getScene(`${brand}--${product}`, brand)).wide.og });
   const x = f.x;
   return seo({ lang, path: pathOf(x), title: x.seo?.title || `${x.name}: ${x.tagline.replace(/[.।]$/, "")}`, description: x.seo?.description || x.description, image: x.images[0]?.url ?? (await getScene(...placesOf(x))).wide.og });
 }

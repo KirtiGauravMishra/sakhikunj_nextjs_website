@@ -36,7 +36,7 @@ export function PickBhog({ items, scene, lang }: { items: Item[]; scene: Scene; 
     from.animate([{ opacity: 0, transform: "translateY(-26px) scale(.8)" }, { opacity: 0, transform: "translateY(-26px) scale(.8)", offset: 0.6 }, { opacity: 1, transform: "none" }], { duration: 1500, easing: "ease-out" });
   }
   return (
-    <section className="pt-20 md:pt-28">
+    <section id="pick" className="pt-20 md:pt-28">
       <div className="wrap mb-8"><h2 className="text-[clamp(2.2rem,4.6vw,3.8rem)]">{d.pick.title}</h2><p className="mt-2 max-w-xl text-lg text-soft">{d.pick.sub}</p></div>
       <div ref={box} className="relative h-[86svh] max-h-[62rem] min-h-[36rem] overflow-hidden bg-tamal text-white">
         <Poster scene={scene} lazy />

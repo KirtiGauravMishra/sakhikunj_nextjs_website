@@ -10,7 +10,8 @@ const config: NextConfig = {
   devIndicators: false,
   turbopack: { root: __dirname },
   images: {
-    formats: ["image/avif", "image/webp"],
+    formats: ["image/webp"],
+    minimumCacheTTL: 2678400,
     // Next refuses pictures from this computer and the home network; only local development needs them.
     dangerouslyAllowLocalIP: atHome,
     remotePatterns: hosts.map((h) => ({ protocol: h.protocol.replace(":", "") as "http" | "https", hostname: h.hostname, port: h.port })),
