@@ -13,7 +13,7 @@ export function Qty({ n, set, lang, max = 20 }: { n: number; set: (n: number) =>
 }
 
 export function Buy({ p, lang }: { p: Product; lang: Lang }) {
-  const d = t(lang).product, add = useStore((s) => s.add), main = useRef<HTMLDivElement>(null);
+  const d = t(lang).product, add = useStore((s) => s.add), tell = useStore((s) => s.tell), main = useRef<HTMLDivElement>(null);
   const [i, set] = useState(Math.max(0, p.variants.findIndex((v) => v.inStock))), [n, setN] = useState(1), [done, setDone] = useState(false), [away, setAway] = useState(false), [ship, setShip] = useState<number>(), v = p.variants[i];
   // The delivery charge comes from the same place that prices the bag, so the two always agree.
   useEffect(() => {
@@ -23,14 +23,14 @@ export function Buy({ p, lang }: { p: Product; lang: Lang }) {
   }, [v?.sku, v?.inStock, n, lang]);
   useEffect(() => { if (!main.current) return; const o = new IntersectionObserver(([e]) => setAway(!e.isIntersecting)); o.observe(main.current); return () => o.disconnect(); }, []);
   if (!v) return <p>{d.out}</p>;
-  const put = () => { add({ sku: v.sku, quantity: n }); setDone(true); };
+  const put = () => { add({ sku: v.sku, quantity: n }); setDone(true); tell({ name: p.name, variant: [p.variants.length > 1 ? v.name : "", n > 1 ? `× ${n}` : ""].filter(Boolean).join(" "), image: p.images[0]?.url, price: v.price * n }); };
   return (
     <div>
       <p className="flex items-baseline gap-3 text-[2.5rem] leading-tight font-semibold tabular-nums">{inr(v.price)}{v.mrp > v.price && <s className="text-xl font-normal text-soft">{inr(v.mrp)}</s>}</p>
       <p className="text-soft">{d.tax}</p>
       {p.variants.length > 1 && (
-        <fieldset className="mt-7"><legend className="mb-2.5 font-semibold">{d.choose}</legend><div className="flex flex-wrap gap-2.5">
-          {p.variants.map((x, j) => <label key={x.sku} className={`grid min-h-12 cursor-pointer place-items-center rounded-full border-[1.5px] px-5 transition-colors has-[:focus-visible]:outline-2 ${j === i ? "border-tamal bg-tamal text-white" : "border-ink/25 hover:border-ink"} ${x.inStock ? "" : "line-through opacity-50"}`}><input type="radio" name="variant" className="sr-only" checked={j === i} disabled={!x.inStock} onChange={() => { set(j); setDone(false); }} />{x.name}</label>)}
+        <fieldset className="mt-7"><legend className="mb-2.5 font-semibold">{d.choose}</legend><div className={`grid gap-2 ${p.variants.length > 4 ? "grid-cols-2" : ""}`}>
+          {p.variants.map((x, j) => <label key={x.sku} className={`flex min-h-13 cursor-pointer items-center justify-between gap-3 rounded-sm border-[1.5px] px-4 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-gulal ${j === i ? "border-tamal bg-white shadow-[inset_0_0_0_1px_var(--sk-tamal)]" : "border-ink/20 hover:border-ink/60"} ${x.inStock ? "" : "opacity-50"}`}><input type="radio" name="variant" className="sr-only" checked={j === i} disabled={!x.inStock} onChange={() => { set(j); setDone(false); }} /><span className={j === i ? "font-semibold" : ""}>{x.name}</span><span className={`tabular-nums ${x.inStock ? "" : "line-through"}`}>{inr(x.price)}</span></label>)}
         </div></fieldset>
       )}
       <div ref={main} className="mt-7 flex flex-wrap items-center gap-3">

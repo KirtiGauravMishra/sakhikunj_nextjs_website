@@ -1,17 +1,18 @@
 import { notFound } from "next/navigation";
-import { Crumbs } from "@/components/bits";
-import { Studio, type Kind } from "@/components/studio";
+import { Ld } from "@/components/bits";
+import { Studio } from "@/components/studio";
+import { ITRAS, STUDIOS, studioPiece } from "@/data/studio";
 import { LANGS, t, type Lang } from "@/i18n";
 import { getProducts } from "@/lib/api";
-import { seo } from "@/lib/seo";
+import { crumbsLd, seo } from "@/lib/seo";
 export const revalidate = 3600;
-const KINDS: Record<Kind, { key: "mala" | "poshak" | "gift"; prefer: string }> = { mala: { key: "mala", prefer: "build-your-mala" }, poshak: { key: "poshak", prefer: "nitya-cotton-poshak" }, "gift-set": { key: "gift", prefer: "ashtasakhi-itra-box" } };
 type Props = { params: Promise<{ lang: Lang; kind: string }> };
-export const generateStaticParams = () => LANGS.flatMap((lang) => Object.keys(KINDS).map((kind) => ({ lang, kind })));
-export async function generateMetadata({ params }: Props) { const { lang, kind } = await params, k = KINDS[kind as Kind], s = t(lang).studio; return k ? seo({ lang, path: `/studio/${kind}`, title: s[k.key], description: s.desc }) : {}; }
+export const generateStaticParams = () => LANGS.flatMap((lang) => STUDIOS.map(({ kind }) => ({ lang, kind })));
+export async function generateMetadata({ params }: Props) { const { lang, kind } = await params, k = STUDIOS.find((x) => x.kind === kind), s = t(lang).studio; return k ? seo({ lang, path: `/studio/${kind}`, title: s[k.key], description: s.desc }) : {}; }
 export default async function StudioKind({ params }: Props) {
-  const { lang, kind } = await params, k = KINDS[kind as Kind];
+  const { lang, kind } = await params, k = STUDIOS.find((x) => x.kind === kind);
   if (!k) notFound();
-  const d = t(lang).studio, all = (await getProducts(lang)).filter((p) => p.configurator === kind), product = all.find((p) => p.slug === k.prefer) ?? all[0] ?? null;
-  return <div className="wrap pt-24 pb-20"><Crumbs lang={lang} items={[[d.title, "/studio"], [d[k.key], `/studio/${kind}`]]} /><div className="mt-5"><Studio kind={kind as Kind} product={product} lang={lang} compact={<h1 className="t-page">{d[k.key]}</h1>} /></div></div>;
+  const d = t(lang), all = await getProducts(lang), title = d.studio[k.key];
+  const photos = Object.fromEntries(ITRAS.flatMap((x) => { const url = all.find((p) => p.slug === x.piece)?.images[0]?.url; return url ? [[x.piece, url]] : []; }));
+  return <div className="pt-[4.5rem]"><Studio kind={k.kind} product={studioPiece(all, k.kind)} lang={lang} title={title} photos={k.kind === "gift-set" ? photos : undefined} /><Ld data={crumbsLd(lang, [[d.crumbs, "/"], [d.studio.title, "/studio"], [title, `/studio/${kind}`]])} /></div>;
 }

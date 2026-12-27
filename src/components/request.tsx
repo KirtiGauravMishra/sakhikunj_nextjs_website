@@ -13,7 +13,7 @@ export function RequestForm({ kind, slug, lang, options = [], customFrom, by, de
     const r = await fetch("/api/sk/requests", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
     if (r?.ok) setDone(await r.json()); else set("bad");
   }
-  if (done) return <div role="status"><p className="font-display text-2xl">{d.ok}</p><p className="mt-3 text-lg">{d.number}: <strong>{done.number}</strong></p><p className="mt-2">{d.keep}</p></div>;
+  if (done) return <div role="status"><p className="t-card">{d.ok}</p><p className="mt-3 text-lg">{d.number}: <strong>{done.number}</strong></p><p className="mt-2">{d.keep}</p></div>;
   const today = new Date().toISOString().slice(0, 10);
   return (
     <form onSubmit={send} className="space-y-4">

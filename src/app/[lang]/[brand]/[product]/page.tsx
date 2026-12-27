@@ -1,7 +1,7 @@
 import { notFound, permanentRedirect } from "next/navigation";
 import { Crumbs, Shelf, Ld, Photo } from "@/components/bits";
 import { Buy } from "@/components/buy";
-import { Poster } from "@/components/poster";
+import { Gallery } from "@/components/zoom";
 import { NextKunj } from "@/components/tiles";
 import { SaveButton } from "@/components/client";
 import { GranthPage, SevaPage, SubKunjPage, YatraPage, entriesOf, pathOf } from "@/components/places";
@@ -59,19 +59,18 @@ async function ProductPage({ p, lang }: { p: Product; lang: Lang }) {
   const d = t(lang), related = await getRelated(p, lang), place = await getScene(p.subBrand.slug), sub = p.subKunj, trail: [string, string][] = [[p.subBrand.name, `/${p.subBrand.slug}`], ...(sub ? [[sub.name, `/${p.subBrand.slug}/${sub.slug}`] as [string, string]] : []), [p.name, productPath(p)]];
   return (
     <>
-      <div className="grid pt-[4.5rem] lg:grid-cols-[1.15fr_1fr]">
-        <div className="relative isolate overflow-hidden bg-tamal lg:sticky lg:top-[4.5rem] lg:h-[calc(100svh-4.5rem)]">
-          <div aria-hidden className="absolute -inset-8 -z-1 blur-md brightness-[.62]"><Poster scene={place} /></div>
-          <ul className="flex h-full snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]">{(p.images.length ? p.images : [null]).map((im, i) => <li key={i} className="flex w-full shrink-0 snap-center items-center justify-center px-9 pt-8 lg:pt-12"><div className="relative h-[54svh] w-full max-w-[34rem] self-end overflow-hidden rounded-t-[999px] bg-makhan lg:h-full"><Photo url={im?.url} alt={im?.alt || p.name} sizes="(max-width: 1024px) 90vw, 544px" priority={!i} /></div></li>)}</ul>
-          {p.images.length > 1 && <p aria-hidden className="absolute inset-x-0 bottom-4 flex justify-center gap-2">{p.images.map((_, i) => <span key={i} className="size-2 rounded-full bg-tamal/50" />)}</p>}
+      <div className="grid lg:grid-cols-[1.12fr_1fr]">
+        <div className="relative h-[min(112vw,68svh)] overflow-hidden bg-[#efe9dc] lg:sticky lg:top-0 lg:h-svh">
+          {p.images.length ? <Gallery images={p.images} name={p.name} lang={lang} /> : <Photo url={null} alt="" sizes="100vw" />}
+          <SaveButton slug={p.slug} lang={lang} className="disc absolute! right-4 bottom-11 lg:hidden!" />
         </div>
-        <div className="px-5 py-10 sm:px-10 lg:px-16 lg:py-14">
-          <Crumbs lang={lang} items={trail} />
-          <div className="mt-6 flex items-start justify-between gap-3"><h1 className="text-[clamp(2.125rem,4vw,3.6rem)]">{p.name}</h1><SaveButton slug={p.slug} lang={lang} className="mt-1 shrink-0 border-[1.5px] border-ink/20" /></div>
-          <p className="mt-2 mb-7 text-xl text-soft">{p.tagline}</p>
+        <div className="sheet px-5 pt-7 pb-6 sm:px-10 lg:mt-0! lg:rounded-none! lg:px-16 lg:pt-30 lg:pb-20">
+          <Crumbs lang={lang} items={trail.slice(0, -1)} />
+          <div className="mt-3 flex items-start justify-between gap-3"><h1 className="text-[clamp(2.125rem,4vw,3.5rem)]">{p.name}</h1><SaveButton slug={p.slug} lang={lang} className="mt-1 shrink-0 border-[1.5px] border-ink/20 max-lg:hidden!" /></div>
+          <p className="mt-1.5 mb-5 text-xl text-soft">{p.tagline}</p>
           <Buy p={p} lang={lang} />
-          <h2 className="t-card mt-9 mb-2">{d.product.about}</h2><p className="max-w-prose text-lg">{p.description}</p>
-          {p.highlights.length > 0 && <><h2 className="t-card mt-9 mb-1">{d.product.good}</h2><ul className="max-w-prose divide-y divide-ink/15">{p.highlights.map((h) => <li key={h} className="py-3">{h}</li>)}</ul></>}
+          <h2 className="t-card mt-8 mb-1.5">{d.product.about}</h2><p className="max-w-prose text-lg">{p.description}</p>
+          {p.highlights.length > 0 && <ul className="mt-5 max-w-prose space-y-2.5">{p.highlights.map((h) => <li key={h} className="flex gap-3 text-lg"><span aria-hidden className="mt-[.7em] h-2.5 w-1.5 shrink-0 rounded-[50%] bg-gulal" />{h}</li>)}</ul>}
         </div>
       </div>
       {related.length > 0 && <section className="wrap sec"><Shelf items={related} lang={lang} title={d.product.related} /></section>}
