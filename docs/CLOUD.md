@@ -10,6 +10,8 @@ In the project's shared files: `sakhikunj-content-pack.zip.00` to `.10`. It hold
     sha256sum pack.zip    # 9cbac5e984b69494222a0e865fbd84fd654bc1ad8f60b9fac1ba5b710c90269a
     mkdir pack && unzip -q pack.zip -d pack
 
+The zip was made on Windows: `unzip` warns about backslashes in the names and still makes the `media` folder. Other tools may not, so check that `pack/media` has 481 files.
+
 `pack/content.json` is one list per collection; `pack/media/` has the pictures under the names the content uses.
 
 ## 2. Backend
