@@ -39,7 +39,7 @@ export function Header({ lang, kunjs }: { lang: Lang; kunjs: MenuKunj[] }) {
   const links: [string, string][] = [["/shop", d.shop], ["/studio", d.studio], ["/blog", d.blog]], more: [string, string][] = [...links, ["/saved", d.saved], ["/track", d.track], ["/about", t(lang).about.title]];
   const other = lang === "en" ? "hi" : "en", close = () => menu.current?.close();
   const Logo = ({ to }: { to: "gold" | "ink" }) => <Image src={`/brand/${FILE[lang]}-${to}.svg`} alt={NAME[lang]} width={196} height={48} unoptimized priority className={`logo-${to} h-8 w-auto sm:h-11`} />;
-  const Lang = ({ long }: { long?: boolean }) => <a href={alt ?? href(other)} hrefLang={other} lang={other} aria-label={d.other} className="grid min-h-11 min-w-11 place-items-center font-semibold hover:underline">{long ? d.other : <><span className="sm:hidden">{other === "hi" ? "हिं" : "EN"}</span><span className="max-sm:hidden">{d.other}</span></>}</a>;
+  const Lang = ({ long }: { long?: boolean }) => <a href={alt ?? href(other)} hrefLang={other} lang={other} className="grid min-h-11 min-w-11 place-items-center font-semibold hover:underline">{long ? d.other : <><span className="sm:hidden"><span aria-hidden>{other === "hi" ? "हिं" : "EN"}</span><span className="sr-only">{d.other}</span></span><span className="max-sm:hidden">{d.other}</span></>}</a>;
   return (
     <header className="hdr fixed inset-x-0 top-0 z-50" data-tone={tone}>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-10 focus:bg-gaur focus:px-4 focus:py-2 focus:text-ink">{d.skip}</a>

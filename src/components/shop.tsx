@@ -19,7 +19,7 @@ export function ShopShelf({ tabs, items, lang }: { tabs: Tab[]; items: Piece[]; 
   return (
     <>
       <ul className="rail py-2 md:gap-5!">{tab({ slug: "", name: d.all, photo: "/kunj/pravesh/photo.webp" })}{tabs.map(tab)}</ul>
-      <div className="mt-8 mb-6 flex items-center justify-between gap-4 border-t border-ink/12 pt-4"><p role="status" className="text-soft tabular-nums">{d.count(list.length)}</p>
+      <div className="mt-8 mb-6 flex items-center justify-between gap-4 border-t border-ink/12 pt-4"><h2 className="font-body text-base font-normal text-soft tabular-nums"><span role="status">{d.count(list.length)}</span></h2>
         <label className="flex items-center gap-2"><span className="text-soft">{d.sort}</span><select value={sort} onChange={(e) => setSort(e.target.value)} className="min-h-11 rounded-sm bg-transparent pr-1 font-semibold"><option value="">{d.featured}</option><option value="low">{d.low}</option><option value="high">{d.high}</option></select></label></div>
       <ul className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-7">{list.map((x) => <li key={x.slug} className="pop-in">{x.card}</li>)}</ul>
       {!list.length && <p className="text-lg">{d.empty}</p>}
